@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,20 +26,14 @@ import java.util.stream.Collectors;
  * Write-through on every put/delete.
  * Uses atomic writes (temp file + rename) for safety.
  *
- * <p>A put that cannot be saved is undone: {@code put} and {@code putAll} throw {@link StorageException} when the
- * file cannot be written, and leave the entries and the file as they were, so no value is reported stored that a
- * restart would lose. The change is made to the map the file is written from, so the file keeps the entry order it
- * has always had.
- *
- * <p>A removal is kept even when it cannot be saved: {@code delete} and {@code clear} log the failure and do not
- * throw, and the next write that succeeds saves the removal. Putting a removed entry back would undo what the caller
- * asked to take away, such as a revoked credential.
+ * <p>Ordinary writes throw {@link StorageException} on failure and readers see only committed entries.
+ * {@link #deleteBestEffort} keeps the live deletion when persistence fails.
  */
 public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     private static final Logger LOG = Logger.getLogger(PersistentStorage.class);
 
-    private volatile ConcurrentHashMap<K, V> store = new ConcurrentHashMap<>();
+    private ConcurrentHashMap<K, V> store = new ConcurrentHashMap<>();
     private final Path filePath;
     private final ObjectMapper objectMapper;
     private final TypeReference<Map<K, V>> typeReference;
@@ -67,9 +62,10 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
             return;
         }
         Map<K, V> previous = new HashMap<>();
-        for (K key : entries.keySet()) {
+        entries.forEach((key, value) -> {
+            Objects.requireNonNull(value);
             previous.put(key, store.get(key));
-        }
+        });
         store.putAll(entries);
         commitOrUndo(() -> previous.forEach(this::restore));
     }
@@ -84,7 +80,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         candidate.keySet().removeAll(Set.copyOf(batch.deletes()));
         candidate.putAll(Map.copyOf(batch.puts()));
         try {
-            StorageFiles.writeAtomically(filePath, tempFile -> objectMapper.writeValue(tempFile.toFile(), candidate));
+            writeFile(candidate);
         } catch (JacksonException | IOException exception) {
             String what = batch.puts().isEmpty() ? "atomic deletions" : "atomic batch";
             throw new StorageException("Failed to commit " + what + " to " + filePath,
@@ -94,32 +90,41 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
     }
 
     @Override
-    public Optional<V> get(K key) {
+    public synchronized Optional<V> get(K key) {
         return Optional.ofNullable(store.get(key));
     }
 
-    /** Best effort: the entry is removed even when the file cannot be written, and the failure is logged. */
     @Override
     public synchronized void delete(K key) {
+        V previous = store.remove(key);
+        commitOrUndo(() -> restore(key, previous));
+    }
+
+    @Override
+    public synchronized void deleteBestEffort(K key) {
         store.remove(key);
         persistToDisk();
     }
 
     @Override
     public List<V> scan(Predicate<K> keyFilter) {
-        return store.entrySet().stream()
+        List<Map.Entry<K, V>> entries;
+        synchronized (this) {
+            entries = new ArrayList<>(store.entrySet());
+        }
+        return entries.stream()
                 .filter(e -> keyFilter.test(e.getKey()))
                 .map(Map.Entry::getValue)
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
-    public Set<K> keys() {
+    public synchronized Set<K> keys() {
         return Set.copyOf(store.keySet());
     }
 
     @Override
-    public boolean isEmpty() {
+    public synchronized boolean isEmpty() {
         return store.isEmpty();
     }
 
@@ -138,7 +143,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
     @Override
     public synchronized void checkpoint() {
         try {
-            writeFile();
+            writeFile(store);
         } catch (JacksonException | IOException e) {
             throw new StorageException("Failed to persist data to " + filePath, e);
         }
@@ -163,11 +168,14 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         }
     }
 
-    /** Best effort: the entries are removed even when the file cannot be written, and the failure is logged. */
     @Override
     public synchronized void clear() {
+        try {
+            writeFile(Map.of());
+        } catch (JacksonException | IOException exception) {
+            throw new StorageException("Failed to clear data at " + filePath, exception);
+        }
         store.clear();
-        persistToDisk();
     }
 
     /**
@@ -176,7 +184,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
      */
     private void commitOrUndo(Runnable undo) {
         try {
-            writeFile();
+            writeFile(store);
         } catch (JacksonException | IOException exception) {
             undo.run();
             throw new StorageException("Failed to persist data to " + filePath,
@@ -193,16 +201,16 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         }
     }
 
-    /** Best effort, for {@link #flush}, {@link #delete} and {@link #clear}: a failure is logged. */
+    /** Best effort, for {@link #flush} and {@link #deleteBestEffort}: a failure is logged. */
     private synchronized void persistToDisk() {
         try {
-            writeFile();
+            writeFile(store);
         } catch (JacksonException | IOException e) {
             LOG.errorv(e, "Failed to persist data to {0}", filePath);
         }
     }
 
-    private void writeFile() throws IOException {
-        StorageFiles.writeAtomically(filePath, tempFile -> objectMapper.writeValue(tempFile.toFile(), store));
+    private void writeFile(Map<K, V> entries) throws IOException {
+        StorageFiles.writeAtomically(filePath, tempFile -> objectMapper.writeValue(tempFile.toFile(), entries));
     }
 }

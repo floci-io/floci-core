@@ -41,6 +41,15 @@ public interface StorageBackend<K, V> {
     void delete(K key);
 
     /**
+     * Removes an entry from the live store even if the backing file cannot be updated. File-backed
+     * implementations log a durability failure. Use this only when keeping the entry live is worse
+     * than losing the deletion on restart.
+     */
+    default void deleteBestEffort(K key) {
+        delete(key);
+    }
+
+    /**
      * Removes the keys as one batch: {@code apply(StorageBatch.deletes(keys))}. Kept beside {@link #apply} for the
      * emulators that grew up with this name.
      */

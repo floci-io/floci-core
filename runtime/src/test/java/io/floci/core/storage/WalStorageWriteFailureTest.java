@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -119,6 +120,25 @@ class WalStorageWriteFailureTest {
             } else {
                 assertEquals("new", replayed.get("keep"));
             }
+        } finally {
+            store.shutdown();
+        }
+    }
+
+    @Test
+    void aBestEffortRemovalStaysRemovedAndCanBeRetried() throws IOException {
+        WalStorage<String, String> store = store();
+        store.load();
+        Path log = directory.resolve("data.wal");
+        try {
+            store.put("revoked", "credential");
+            currentWriter(store).close();
+            assertDoesNotThrow(() -> store.deleteBestEffort("revoked"));
+            assertTrue(store.get("revoked").isEmpty());
+
+            store.deleteBestEffort("revoked");
+            assertTrue(WalStorage.readContents(directory.resolve("snapshot.json"), log, STRINGS,
+                    WalDialect.AWS_CBOR).isEmpty());
         } finally {
             store.shutdown();
         }

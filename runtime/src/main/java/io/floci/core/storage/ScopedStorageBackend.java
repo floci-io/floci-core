@@ -123,6 +123,11 @@ public class ScopedStorageBackend<V> implements StorageBackend<String, V> {
         deleteIn(currentScope(), key);
     }
 
+    @Override
+    public void deleteBestEffort(String key) {
+        deleteBestEffortIn(currentScope(), key);
+    }
+
     /** Applies the batch in the current scope: both halves are prefixed and applied as one batch of the backend. */
     @Override
     public void apply(StorageBatch<String, V> batch) {
@@ -218,6 +223,10 @@ public class ScopedStorageBackend<V> implements StorageBackend<String, V> {
 
     public void deleteIn(String scope, String key) {
         delegate.delete(codec.prefix(scope) + key);
+    }
+
+    public void deleteBestEffortIn(String scope, String key) {
+        delegate.deleteBestEffort(codec.prefix(scope) + key);
     }
 
     /**
@@ -362,6 +371,11 @@ public class ScopedStorageBackend<V> implements StorageBackend<String, V> {
         @Override
         public void delete(String key) {
             deleteIn(scope, key);
+        }
+
+        @Override
+        public void deleteBestEffort(String key) {
+            deleteBestEffortIn(scope, key);
         }
 
         @Override

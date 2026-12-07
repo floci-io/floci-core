@@ -1,5 +1,6 @@
 package io.floci.core.storage;
 
+import io.floci.core.lifecycle.CleanupFailures;
 import org.jboss.logging.Logger;
 import tools.jackson.core.type.TypeReference;
 
@@ -575,9 +576,9 @@ public class StorageFactory {
         if (failures.isEmpty()) {
             return;
         }
-        RuntimeException first = failures.getFirst();
-        for (RuntimeException other : failures.subList(1, failures.size())) {
-            first.addSuppressed(other);
+        RuntimeException first = null;
+        for (RuntimeException failure : failures) {
+            first = CleanupFailures.append(first, failure);
         }
         throw first;
     }

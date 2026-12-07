@@ -113,6 +113,8 @@ class PersistentStorageTest {
 
             assertThrows(StorageException.class, () -> storage.put("key2", "new"));
             assertThrows(StorageException.class, () -> storage.putAll(Map.of("key2", "a", "key3", "b")));
+            assertThrows(StorageException.class, () -> storage.delete("key1"));
+            assertThrows(StorageException.class, storage::clear);
             assertEquals(Set.of("key1"), storage.keys());
 
             assertEquals(List.of("original"), storage.scan(key -> true));
@@ -134,7 +136,7 @@ class PersistentStorageTest {
 
     /** A removal is kept although the file cannot be written; the next write that succeeds saves it. */
     @Test
-    void aRemovalThatCannotBeSavedIsKeptAndSavedByTheNextWrite() throws IOException {
+    void aBestEffortRemovalThatCannotBeSavedIsKeptAndSavedByTheNextWrite() throws IOException {
         storage.put("revoked", "credential");
         storage.put("other", "value");
         Path file = tempDir.resolve("test-store.json");
@@ -142,7 +144,7 @@ class PersistentStorageTest {
         Path blocker = tempDir.resolve("test-store.json.tmp");
         Files.createDirectories(blocker.resolve("child"));
         try {
-            assertDoesNotThrow(() -> storage.delete("revoked"));
+            assertDoesNotThrow(() -> storage.deleteBestEffort("revoked"));
             assertTrue(storage.get("revoked").isEmpty());
             assertArrayEquals(before, Files.readAllBytes(file));
         } finally {
@@ -155,21 +157,6 @@ class PersistentStorageTest {
                 new TypeReference<Map<String, String>>() {});
         restarted.load();
         assertEquals(Set.of("other", "next"), restarted.keys());
-    }
-
-    /** Clearing is kept too, although the file cannot be written. */
-    @Test
-    void aClearThatCannotBeSavedIsKept() throws IOException {
-        storage.put("key1", "value");
-        Path blocker = tempDir.resolve("test-store.json.tmp");
-        Files.createDirectories(blocker.resolve("child"));
-        try {
-            assertDoesNotThrow(storage::clear);
-            assertTrue(storage.isEmpty());
-        } finally {
-            Files.delete(blocker.resolve("child"));
-            Files.delete(blocker);
-        }
     }
 
     /**
