@@ -126,7 +126,7 @@ class WalStorageWriteFailureTest {
     }
 
     @Test
-    void aBestEffortRemovalStaysRemovedAndCanBeRetried() throws IOException {
+    void aBestEffortRemovalStaysRemovedAndCanBeRetried() throws Exception {
         WalStorage<String, String> store = store();
         store.load();
         Path log = directory.resolve("data.wal");
