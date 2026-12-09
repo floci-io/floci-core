@@ -2,10 +2,13 @@ package io.floci.core.storage;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.core.type.TypeReference;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -13,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -172,6 +176,299 @@ class StorageFactoryLifecycleTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"persistent", "hybrid", "wal"})
+    void resetBeforeFirstUseDoesNotRestorePersistedState(String mode) throws IOException {
+        StorageFactory first = newFactory(mode);
+        accountStore(first).put("persisted", "v1");
+        first.shutdownAll();
+        Path tls = Files.createDirectories(tempDir.resolve("tls"));
+        Files.writeString(tls.resolve("floci-root-ca.key"), "keep-key");
+        Files.writeString(tls.resolve("floci-server.metadata.json"), "keep-metadata");
+
+        StorageFactory second = newFactory(mode);
+        try {
+            second.clearAll(Set.of(tls));
+        } finally {
+            second.shutdownAll();
+        }
+
+        StorageFactory third = newFactory(mode);
+        try {
+            ScopedStorageBackend<String> store = accountStore(third);
+            assertEquals(Optional.empty(), store.get("persisted"));
+            store.put("after-reset", "v2");
+            assertEquals("keep-key", Files.readString(tls.resolve("floci-root-ca.key")));
+            assertEquals("keep-metadata", Files.readString(tls.resolve("floci-server.metadata.json")));
+        } finally {
+            third.shutdownAll();
+        }
+        StorageFactory fourth = newFactory(mode);
+        try {
+            assertEquals(Optional.of("v2"), accountStore(fourth).get("after-reset"));
+        } finally {
+            fourth.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetClearsUnopenedNestedStoresWithoutFollowingLinks() throws IOException {
+        Path nested = Files.createDirectories(tempDir.resolve("partitioned/key"));
+        Files.writeString(nested.resolve("shard.json"), "{\"stale\":\"value\"}");
+        Files.writeString(nested.resolve("journal.wal"), "stale journal");
+        Files.writeString(nested.resolve("shard.json.tmp"), "stale write");
+        Files.writeString(nested.resolve("shard.json.migrated"), "stale migration");
+        Path outside = Files.createTempFile(tempDir.getParent(), "floci-reset-outside-", ".json");
+        Path link = tempDir.resolve("linked.json");
+        try {
+            Files.writeString(outside, "{\"stale\":\"value\"}");
+            Files.createSymbolicLink(link, outside);
+            StorageFactory factory = newFactory("memory");
+            try {
+                factory.clearAll(Set.of());
+                assertFalse(Files.exists(nested.resolve("shard.json")));
+                assertFalse(Files.exists(nested.resolve("journal.wal")));
+                assertFalse(Files.exists(nested.resolve("shard.json.tmp")));
+                assertFalse(Files.exists(nested.resolve("shard.json.migrated")));
+                assertFalse(Files.exists(link, LinkOption.NOFOLLOW_LINKS));
+                assertEquals("{\"stale\":\"value\"}", Files.readString(outside));
+                PersistentStorage<String, String> reloaded = new PersistentStorage<>(link, TYPE);
+                reloaded.load();
+                assertEquals(Optional.empty(), reloaded.get("stale"));
+            } finally {
+                factory.shutdownAll();
+            }
+        } finally {
+            Files.delete(outside);
+        }
+    }
+
+    @Test
+    void resetUsesTheRealRootWhenTheConfiguredDirectoryIsASymlink() throws IOException {
+        Path actual = Files.createDirectories(tempDir.resolve("actual"));
+        Path alias = tempDir.resolve("alias");
+        Files.createSymbolicLink(alias, actual);
+        Path unopened = actual.resolve("unopened.json");
+        Files.writeString(unopened, "{\"stale\":\"value\"}");
+
+        StorageFactory factory = newFactory("memory", alias);
+        try {
+            factory.clearAll(Set.of());
+            assertFalse(Files.exists(unopened));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetPreservesPathsResolvedThroughSymlinkedParents() throws IOException {
+        Path tls = Files.createDirectories(tempDir.resolve("tls"));
+        Path certificate = tls.resolve("certificate.json");
+        Files.writeString(certificate, "{\"keep\":\"value\"}");
+        Path alias = tempDir.resolve("tls-alias");
+        Files.createSymbolicLink(alias, tls);
+
+        StorageFactory factory = newFactory("memory");
+        try {
+            factory.clearAll(Set.of(alias));
+            assertEquals("{\"keep\":\"value\"}", Files.readString(certificate));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetResolvesDotDotAfterASymlinkBeforeWalking() throws IOException {
+        Path target = Files.createDirectories(tempDir.resolve("target-parent/child"));
+        Path alias = tempDir.resolve("alias");
+        Files.createSymbolicLink(alias, target);
+        Path configured = alias.resolve("..").resolve("sweep");
+        Path actualRoot = target.getParent().resolve("sweep");
+        Path lexicalRoot = tempDir.resolve("sweep");
+        Files.createDirectories(actualRoot);
+        Files.createDirectories(lexicalRoot);
+        Path actualStore = actualRoot.resolve("actual.json");
+        Path lexicalStore = lexicalRoot.resolve("lexical.json");
+        Files.writeString(actualStore, "{\"stale\":\"value\"}");
+        Files.writeString(lexicalStore, "{\"keep\":\"value\"}");
+
+        StorageFactory factory = newFactory("memory", configured);
+        try {
+            factory.clearAll(Set.of());
+            assertFalse(Files.exists(actualStore));
+            assertTrue(Files.exists(lexicalStore));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetProtectsLiveWalFilesOpenedThroughASymlinkedRoot() throws IOException {
+        Path actual = Files.createDirectories(tempDir.resolve("actual"));
+        Path alias = tempDir.resolve("alias");
+        Files.createSymbolicLink(alias, actual);
+        StorageFactory factory = newFactory("wal", alias);
+        try {
+            ScopedStorageBackend<String> store = accountStore(factory);
+            store.put("before-reset", "v1");
+
+            factory.clearAll(Set.of());
+
+            assertEquals(Optional.empty(), store.get("before-reset"));
+            store.put("after-reset", "v2");
+        } finally {
+            factory.shutdownAll();
+        }
+
+        StorageFactory reloaded = newFactory("wal", actual);
+        try {
+            assertEquals(Optional.of("v2"), accountStore(reloaded).get("after-reset"));
+        } finally {
+            reloaded.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetKeepsRegisteredWalDirectoryUnderBackendControl() throws IOException {
+        Path directory = Files.createDirectories(tempDir.resolve("registered-wal"));
+        Path snapshot = directory.resolve("store-snapshot.json");
+        Path wal = directory.resolve("store.wal");
+        Path sidecar = directory.resolve("backend-sidecar.json");
+        Files.writeString(sidecar, "{\"keep\":\"value\"}");
+        StorageFactory factory = newFactory("memory");
+        try {
+            WalStorage<String, String> store = factory.register(directory,
+                    () -> new WalStorage<>(snapshot, wal, TYPE, 60_000L, WalDialect.PUT_DELETE), backend -> { });
+            store.put("before-reset", "v1");
+
+            factory.clearAll(Set.of());
+
+            assertEquals("{\"keep\":\"value\"}", Files.readString(sidecar));
+            store.put("after-reset", "v2");
+        } finally {
+            factory.shutdownAll();
+        }
+        WalStorage<String, String> reloaded = new WalStorage<>(snapshot, wal, TYPE, 60_000L,
+                WalDialect.PUT_DELETE);
+        try {
+            reloaded.load();
+            assertEquals(Optional.of("v2"), reloaded.get("after-reset"));
+        } finally {
+            reloaded.shutdown();
+        }
+    }
+
+    @Test
+    void memoryResetDoesNotCreateAMissingDataDirectory() {
+        Path missing = tempDir.resolve("missing-data");
+        StorageFactory factory = newFactory("memory", missing);
+        try {
+            StorageBackend<String, String> store = factory.create("svc", "svc.json", TYPE);
+            store.put("before-reset", "v1");
+
+            factory.clearAll(Set.of());
+
+            assertTrue(store.keys().isEmpty());
+            assertFalse(Files.exists(missing));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"memory", "persistent", "hybrid"})
+    void resetDeletesStaleWalFilesWhenALiveStoreUsesAnotherMode(String mode) {
+        StorageFactory first = newFactory("wal");
+        accountStore(first).put("persisted", "v1");
+        first.shutdownAll();
+
+        StorageFactory second = newFactory(mode);
+        try {
+            accountStore(second);
+            second.clearAll(Set.of());
+            assertFalse(Files.exists(tempDir.resolve("svc-snapshot.json")));
+            assertFalse(Files.exists(tempDir.resolve("svc.wal")));
+        } finally {
+            second.shutdownAll();
+        }
+        StorageFactory third = newFactory("wal");
+        try {
+            assertEquals(Optional.empty(), accountStore(third).get("persisted"));
+        } finally {
+            third.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetDeletesStaleJsonWhenALiveStoreUsesMemory() {
+        StorageFactory first = newFactory("persistent");
+        accountStore(first).put("persisted", "v1");
+        first.shutdownAll();
+        StorageFactory second = newFactory("memory");
+        try {
+            accountStore(second);
+            second.clearAll(Set.of());
+            assertFalse(Files.exists(tempDir.resolve("svc.json")));
+        } finally {
+            second.shutdownAll();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"persistent", "hybrid", "wal"})
+    void resetKeepsLiveStoresWritable(String mode) {
+        StorageFactory factory = newFactory(mode);
+        try {
+            ScopedStorageBackend<String> store = accountStore(factory);
+            store.put("before-reset", "v1");
+            factory.clearAll(Set.of());
+            assertEquals(Optional.empty(), store.get("before-reset"));
+            store.put("after-reset", "v2");
+        } finally {
+            factory.shutdownAll();
+        }
+        StorageFactory reloaded = newFactory(mode);
+        try {
+            assertEquals(Optional.of("v2"), accountStore(reloaded).get("after-reset"));
+        } finally {
+            reloaded.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetCannotDeleteFilesOwnedByAnotherFactory() {
+        StorageFactory owner = newFactory("persistent");
+        StorageFactory resetter = newFactory("memory");
+        try {
+            accountStore(owner).put("persisted", "v1");
+            assertThrows(IllegalStateException.class, () -> resetter.clearAll(Set.of()));
+            assertFalse(readFile(tempDir.resolve("svc.json")).isEmpty());
+        } finally {
+            resetter.shutdownAll();
+            owner.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetLeavesRegisteredDirectoriesUnderTheirBackendsControl() throws IOException {
+        Path directory = Files.createDirectories(tempDir.resolve("registered"));
+        Path file = directory.resolve("shard.json");
+        StorageFactory factory = newFactory("persistent");
+        try {
+            PersistentStorage<String, String> store = factory.register(directory,
+                    () -> new PersistentStorage<>(file, TYPE), backend -> { });
+            store.put("before-reset", "v1");
+
+            factory.clearAll(Set.of());
+
+            assertEquals(Map.of(), readFile(file));
+            store.put("after-reset", "v2");
+        } finally {
+            factory.shutdownAll();
+        }
+        assertEquals(Map.of("after-reset", "v2"), readFile(file));
+    }
+
     /** A hook runs at once over the loaded data and again after every loadAll, in registration order. */
     @Test
     void afterLoadHooksRunNowAndAfterEveryLoadAll() {
@@ -216,7 +513,11 @@ class StorageFactoryLifecycleTest {
     }
 
     private StorageFactory newFactory(String mode) {
-        return new StorageFactory(TestStorageSettings.of(mode, tempDir)
+        return newFactory(mode, tempDir);
+    }
+
+    private StorageFactory newFactory(String mode, Path path) {
+        return new StorageFactory(TestStorageSettings.of(mode, path)
                 .withEmulator("floci", WalDialect.AWS_CBOR)
                 .withHybridFlushInterval(Duration.ofMillis(60_000)));
     }

@@ -72,6 +72,15 @@ Java 25 and Docker:
 ./mvnw verify -Pnative -pl integration-tests -am   # native image test (needs GraalVM or a container build)
 ```
 
+## Resetting storage
+
+`StorageFactory.clearAll()` clears registered stores. For an emulator-wide reset, use
+`clearAll(Set<Path> preservedPaths)` to also delete unopened JSON stores and WAL files under the data directory.
+Preserve non-service directories, such as TLS files. Stop service writers before reset and restore bootstrap
+state afterward. Each emulator must use its own data directory; prefix-specific locks do not protect a reset from
+another emulator using the same directory. Live backends clear their own files; matching symbolic links are unlinked
+without following their targets.
+
 ## License
 
 [MIT](LICENSE)

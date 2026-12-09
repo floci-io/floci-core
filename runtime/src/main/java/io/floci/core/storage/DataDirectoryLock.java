@@ -86,6 +86,10 @@ final class DataDirectoryLock implements AutoCloseable {
         }
     }
 
+    Path root() {
+        return key;
+    }
+
     @Override
     public void close() {
         try {

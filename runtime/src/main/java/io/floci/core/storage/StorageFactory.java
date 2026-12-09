@@ -3,10 +3,17 @@ package io.floci.core.storage;
 import org.jboss.logging.Logger;
 import tools.jackson.core.type.TypeReference;
 
+import java.io.IOException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -94,7 +101,7 @@ public class StorageFactory {
      * How a file was opened, and the view its callers get. {@code opener} is the {@link StoreScoping} that built the
      * view, or {@link #SCOPED} or {@link #REGISTERED}; a later request with another opener throws.
      */
-    private record Store(StorageBackend<?, ?> view, Object opener, String label) {
+    private record Store(StorageBackend<?, ?> view, Object opener, String label, List<Path> files) {
     }
 
     /** A factory whose {@link #create} and {@link #createGlobal} both return unscoped stores. */
@@ -359,6 +366,90 @@ public class StorageFactory {
     }
 
     /**
+     * Clears live stores and deletes unopened JSON stores, WALs and their temporary and migrated files.
+     * Paths the emulator preserves, such as its TLS directory, stay intact. Matching symbolic links are unlinked
+     * without following their targets. Live backends keep ownership of their files, so an open WAL writer is never
+     * unlinked.
+     */
+    public synchronized void clearAll(Set<Path> preservedPaths) {
+        Objects.requireNonNull(preservedPaths, "preservedPaths");
+        if (Files.notExists(dataPath)) {
+            clearAll();
+            return;
+        }
+        lockDataDirectory();
+        clearAll();
+        Set<Path> protectedPaths = new HashSet<>();
+        try {
+            for (Path path : preservedPaths) {
+                addProtectedPaths(path, protectedPaths);
+            }
+            for (Map.Entry<Path, Store> entry : storesByPath.entrySet()) {
+                Store store = entry.getValue();
+                if (store.opener() == REGISTERED) {
+                    addProtectedPaths(entry.getKey(), protectedPaths);
+                }
+                for (Path file : store.files()) {
+                    addProtectedPaths(file, protectedPaths);
+                    addProtectedPaths(file.resolveSibling(file.getFileName() + ".tmp"), protectedPaths);
+                }
+            }
+            Path root = dataDirectoryLock.root();
+            Files.walkFileTree(root, new SimpleFileVisitor<>() {
+                private boolean isProtected(Path path) {
+                    return protectedPaths.stream().anyMatch(path::startsWith);
+                }
+
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                    return isProtected(dir) ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    String name = file.getFileName().toString();
+                    if ((attrs.isRegularFile() || attrs.isSymbolicLink()) && !isProtected(file)
+                            && (name.endsWith(".json") || name.endsWith(".wal")
+                            || name.endsWith(".json.tmp") || name.endsWith(".wal.tmp")
+                            || name.endsWith(".json.migrated") || name.endsWith(".wal.migrated"))) {
+                        Files.delete(file);
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException e) {
+            throw new StorageException("Failed to clear unopened stores in " + dataPath, e);
+        }
+    }
+
+    private static void addProtectedPaths(Path path, Set<Path> protectedPaths) throws IOException {
+        Path absolute = path.toAbsolutePath();
+        if (Files.isSymbolicLink(absolute)) {
+            Path entry = resolveMissingPath(absolute.getParent()).resolve(absolute.getFileName());
+            protectedPaths.add(entry);
+            try {
+                protectedPaths.add(absolute.toRealPath());
+            } catch (NoSuchFileException ignored) {
+                // A broken link has no target to protect.
+            }
+            return;
+        }
+        protectedPaths.add(resolveMissingPath(absolute));
+    }
+
+    private static Path resolveMissingPath(Path path) throws IOException {
+        try {
+            return path.toRealPath();
+        } catch (NoSuchFileException e) {
+            Path parent = path.getParent();
+            if (parent == null) {
+                throw e;
+            }
+            return resolveMissingPath(parent).resolve(path.getFileName());
+        }
+    }
+
+    /**
      * The graceful stop: flushes every store, stops their background writers, closes the WAL writers, then releases
      * the data directory. The final flush runs first: a WAL flush compacts and reopens the writer, so flushing after
      * the stop would leave a writer open that nothing closes. Every step runs even when one fails; the first failure
@@ -520,7 +611,9 @@ public class StorageFactory {
         } else if (backend instanceof WalStorage<?, ?> wal) {
             walBackends.add(wal);
         }
-        storesByPath.put(path, new Store(view, opener, label));
+        List<Path> files = backend instanceof WalStorage<?, ?> wal ? wal.files()
+                : backend instanceof InMemoryStorage<?, ?> && opener != REGISTERED ? List.of() : List.of(path);
+        storesByPath.put(path, new Store(view, opener, label, files));
     }
 
     /** Forgets a store {@link #track} added, for a creation that failed after it. */

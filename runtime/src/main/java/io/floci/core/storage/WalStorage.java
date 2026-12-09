@@ -127,6 +127,10 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         this.scheduler = StorageFiles.scheduleEvery("wal-storage-compaction", compactionIntervalMs, this::compact);
     }
 
+    List<Path> files() {
+        return List.of(snapshotPath, walPath);
+    }
+
     @Override
     public void put(K key, V value) {
         byte[] record = encodePuts(Map.of(key, value));
