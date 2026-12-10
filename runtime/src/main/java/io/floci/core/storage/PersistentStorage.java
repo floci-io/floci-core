@@ -26,8 +26,8 @@ import java.util.stream.Collectors;
  * Write-through on every put/delete.
  * Uses atomic writes (temp file + rename) for safety.
  *
- * <p>Ordinary writes throw {@link StorageException} on failure and readers see only committed entries.
- * {@link #deleteBestEffort} keeps the live deletion when persistence fails.
+ * <p>Failed puts throw {@link StorageException} and restore the previous entries.
+ * Deletes and clears retain their in-memory effect if persistence fails.
  */
 public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
@@ -96,12 +96,6 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     @Override
     public synchronized void delete(K key) {
-        V previous = store.remove(key);
-        commitOrUndo(() -> restore(key, previous));
-    }
-
-    @Override
-    public synchronized void deleteBestEffort(K key) {
         store.remove(key);
         persistToDisk();
     }
@@ -170,12 +164,8 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     @Override
     public synchronized void clear() {
-        try {
-            writeFile(Map.of());
-        } catch (JacksonException | IOException exception) {
-            throw new StorageException("Failed to clear data at " + filePath, exception);
-        }
         store.clear();
+        persistToDisk();
     }
 
     /**
@@ -201,7 +191,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         }
     }
 
-    /** Best effort, for {@link #flush} and {@link #deleteBestEffort}: a failure is logged. */
+    /** Best effort, for {@link #flush}, {@link #delete} and {@link #clear}: a failure is logged. */
     private synchronized void persistToDisk() {
         try {
             writeFile(store);

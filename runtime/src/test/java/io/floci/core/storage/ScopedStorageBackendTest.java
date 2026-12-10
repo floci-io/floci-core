@@ -4,8 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.core.type.TypeReference;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -73,23 +71,6 @@ class ScopedStorageBackendTest {
         assertEquals(List.of("putAll [111111111111/a, 111111111111/b]", "putAll [222222222222/c]",
                 "putAll [333333333333/d]"), raw.calls());
         assertEquals(List.of("111111111111", "222222222222", "333333333333"), store.written);
-    }
-
-    @Test
-    void bestEffortDeletesReachTheUnderlyingStoreInTheRightScope() throws IOException {
-        PersistentStorage<String, String> raw = new PersistentStorage<>(directory.resolve("scoped.json"), STRINGS);
-        ScopedStorageBackend<String> store = new IndexedStore(raw, ScopeSupplier.fixed("111111111111"));
-        store.put("token", "one");
-        store.putIn("222222222222", "token", "two");
-        store.putIn("333333333333", "token", "three");
-        store.putIn("444444444444", "token", "keep");
-        Files.createDirectories(directory.resolve("scoped.json.tmp").resolve("child"));
-
-        store.deleteBestEffort("token");
-        store.deleteBestEffortIn("222222222222", "token");
-        store.in("333333333333").deleteBestEffort("token");
-
-        assertEquals(Set.of("444444444444/token"), raw.keys());
     }
 
     @Test

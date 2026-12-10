@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -113,8 +114,6 @@ class PersistentStorageTest {
 
             assertThrows(StorageException.class, () -> storage.put("key2", "new"));
             assertThrows(StorageException.class, () -> storage.putAll(Map.of("key2", "a", "key3", "b")));
-            assertThrows(StorageException.class, () -> storage.delete("key1"));
-            assertThrows(StorageException.class, storage::clear);
             assertEquals(Set.of("key1"), storage.keys());
 
             assertEquals(List.of("original"), storage.scan(key -> true));
@@ -134,6 +133,18 @@ class PersistentStorageTest {
         assertEquals(Set.of("key1", "key2"), storage.keys());
     }
 
+    @Test
+    void rejectsNullValuesBeforeApplyingAnyPartOfPutAll() {
+        storage.put("keep", "original");
+        Map<String, String> entries = new LinkedHashMap<>();
+        entries.put("keep", "replacement");
+        entries.put("invalid", null);
+
+        assertThrows(NullPointerException.class, () -> storage.putAll(entries));
+        assertEquals(Set.of("keep"), storage.keys());
+        assertEquals("original", storage.get("keep").orElseThrow());
+    }
+
     /** A removal is kept although the file cannot be written; the next write that succeeds saves it. */
     @Test
     void aBestEffortRemovalThatCannotBeSavedIsKeptAndSavedByTheNextWrite() throws IOException {
@@ -144,7 +155,7 @@ class PersistentStorageTest {
         Path blocker = tempDir.resolve("test-store.json.tmp");
         Files.createDirectories(blocker.resolve("child"));
         try {
-            assertDoesNotThrow(() -> storage.deleteBestEffort("revoked"));
+            assertDoesNotThrow(() -> storage.delete("revoked"));
             assertTrue(storage.get("revoked").isEmpty());
             assertArrayEquals(before, Files.readAllBytes(file));
         } finally {

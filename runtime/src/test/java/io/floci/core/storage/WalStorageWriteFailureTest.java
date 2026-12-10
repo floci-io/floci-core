@@ -36,7 +36,7 @@ class WalStorageWriteFailureTest {
     @TempDir
     Path directory;
 
-    enum Mutation { PUT, PUT_ALL, DELETE }
+    enum Mutation { PUT, PUT_ALL }
 
     @ParameterizedTest
     @EnumSource(Mutation.class)
@@ -91,11 +91,7 @@ class WalStorageWriteFailureTest {
             mutate(store, mutation);
             Map<String, String> replayed = WalStorage.readContents(directory.resolve("snapshot.json"), log, STRINGS,
                     WalDialect.AWS_CBOR);
-            if (mutation == Mutation.DELETE) {
-                assertTrue(replayed.isEmpty());
-            } else {
-                assertEquals("new", replayed.get("keep"));
-            }
+            assertEquals("new", replayed.get("keep"));
         } finally {
             store.shutdown();
         }
@@ -115,11 +111,7 @@ class WalStorageWriteFailureTest {
             mutate(store, mutation);
             Map<String, String> replayed = WalStorage.readContents(directory.resolve("snapshot.json"), log, STRINGS,
                     WalDialect.AWS_CBOR);
-            if (mutation == Mutation.DELETE) {
-                assertTrue(replayed.isEmpty());
-            } else {
-                assertEquals("new", replayed.get("keep"));
-            }
+            assertEquals("new", replayed.get("keep"));
         } finally {
             store.shutdown();
         }
@@ -133,10 +125,10 @@ class WalStorageWriteFailureTest {
         try {
             store.put("revoked", "credential");
             currentWriter(store).close();
-            assertDoesNotThrow(() -> store.deleteBestEffort("revoked"));
+            assertDoesNotThrow(() -> store.delete("revoked"));
             assertTrue(store.get("revoked").isEmpty());
 
-            store.deleteBestEffort("revoked");
+            store.delete("revoked");
             assertTrue(WalStorage.readContents(directory.resolve("snapshot.json"), log, STRINGS,
                     WalDialect.AWS_CBOR).isEmpty());
         } finally {
@@ -318,11 +310,7 @@ class WalStorageWriteFailureTest {
             mutate(store, mutation);
             Map<String, String> replayed = WalStorage.readContents(directory.resolve("snapshot.json"), log, STRINGS,
                     WalDialect.AWS_CBOR);
-            if (mutation == Mutation.DELETE) {
-                assertTrue(replayed.isEmpty());
-            } else {
-                assertEquals("new", replayed.get("keep"));
-            }
+            assertEquals("new", replayed.get("keep"));
         } finally {
             store.shutdown();
         }
@@ -436,7 +424,6 @@ class WalStorageWriteFailureTest {
         switch (mutation) {
             case PUT -> store.put("keep", "new");
             case PUT_ALL -> store.putAll(Map.of("keep", "new", "added", "value"));
-            case DELETE -> store.delete("keep");
         }
     }
 

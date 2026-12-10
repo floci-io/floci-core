@@ -222,19 +222,6 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
 
     @Override
     public void delete(K key) {
-        byte[] record = encodeDelete(Objects.requireNonNull(key));
-        compactionLock.writeLock().lock();
-        try {
-            commitBufferedRecord(record);
-            store.remove(key);
-            dirty = true;
-        } finally {
-            compactionLock.writeLock().unlock();
-        }
-    }
-
-    @Override
-    public void deleteBestEffort(K key) {
         Objects.requireNonNull(key);
         compactionLock.writeLock().lock();
         try {
