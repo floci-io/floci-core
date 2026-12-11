@@ -222,10 +222,14 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
 
     @Override
     public void delete(K key) {
-        byte[] record = encodeDelete(Objects.requireNonNull(key));
+        Objects.requireNonNull(key);
         compactionLock.writeLock().lock();
         try {
-            commitBufferedRecord(record);
+            try {
+                commitBufferedRecord(encodeDelete(key));
+            } catch (StorageException exception) {
+                LOG.warnv(exception, "Removed entry in memory but failed to append deletion to WAL {0}", walPath);
+            }
             store.remove(key);
             dirty = true;
         } finally {

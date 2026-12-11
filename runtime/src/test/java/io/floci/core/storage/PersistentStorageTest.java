@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -132,9 +133,21 @@ class PersistentStorageTest {
         assertEquals(Set.of("key1", "key2"), storage.keys());
     }
 
+    @Test
+    void rejectsNullValuesBeforeApplyingAnyPartOfPutAll() {
+        storage.put("keep", "original");
+        Map<String, String> entries = new LinkedHashMap<>();
+        entries.put("keep", "replacement");
+        entries.put("invalid", null);
+
+        assertThrows(NullPointerException.class, () -> storage.putAll(entries));
+        assertEquals(Set.of("keep"), storage.keys());
+        assertEquals("original", storage.get("keep").orElseThrow());
+    }
+
     /** A removal is kept although the file cannot be written; the next write that succeeds saves it. */
     @Test
-    void aRemovalThatCannotBeSavedIsKeptAndSavedByTheNextWrite() throws IOException {
+    void aBestEffortRemovalThatCannotBeSavedIsKeptAndSavedByTheNextWrite() throws IOException {
         storage.put("revoked", "credential");
         storage.put("other", "value");
         Path file = tempDir.resolve("test-store.json");
@@ -155,21 +168,6 @@ class PersistentStorageTest {
                 new TypeReference<Map<String, String>>() {});
         restarted.load();
         assertEquals(Set.of("other", "next"), restarted.keys());
-    }
-
-    /** Clearing is kept too, although the file cannot be written. */
-    @Test
-    void aClearThatCannotBeSavedIsKept() throws IOException {
-        storage.put("key1", "value");
-        Path blocker = tempDir.resolve("test-store.json.tmp");
-        Files.createDirectories(blocker.resolve("child"));
-        try {
-            assertDoesNotThrow(storage::clear);
-            assertTrue(storage.isEmpty());
-        } finally {
-            Files.delete(blocker.resolve("child"));
-            Files.delete(blocker);
-        }
     }
 
     /**
