@@ -33,7 +33,9 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     private static final Logger LOG = Logger.getLogger(PersistentStorage.class);
 
-    private ConcurrentHashMap<K, V> store = new ConcurrentHashMap<>();
+    // Guard in-place updates so readers can proceed while apply writes a separate snapshot.
+    private final Object entriesLock = new Object();
+    private volatile ConcurrentHashMap<K, V> store = new ConcurrentHashMap<>();
     private final Path filePath;
     private final ObjectMapper objectMapper;
     private final TypeReference<Map<K, V>> typeReference;
@@ -47,8 +49,10 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
     /** @throws StorageException when the file cannot be written; the write is undone */
     @Override
     public synchronized void put(K key, V value) {
-        V previous = store.put(key, value);
-        commitOrUndo(() -> restore(key, previous));
+        synchronized (entriesLock) {
+            V previous = store.put(key, value);
+            commitOrUndo(() -> restore(key, previous));
+        }
     }
 
     /**
@@ -61,13 +65,15 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         if (entries.isEmpty()) {
             return;
         }
-        Map<K, V> previous = new HashMap<>();
-        entries.forEach((key, value) -> {
-            Objects.requireNonNull(value);
-            previous.put(key, store.get(key));
-        });
-        store.putAll(entries);
-        commitOrUndo(() -> previous.forEach(this::restore));
+        synchronized (entriesLock) {
+            Map<K, V> previous = new HashMap<>();
+            entries.forEach((key, value) -> {
+                Objects.requireNonNull(value);
+                previous.put(key, store.get(key));
+            });
+            store.putAll(entries);
+            commitOrUndo(() -> previous.forEach(this::restore));
+        }
     }
 
     @Override
@@ -90,8 +96,10 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
     }
 
     @Override
-    public synchronized Optional<V> get(K key) {
-        return Optional.ofNullable(store.get(key));
+    public Optional<V> get(K key) {
+        synchronized (entriesLock) {
+            return Optional.ofNullable(store.get(key));
+        }
     }
 
     @Override
@@ -103,7 +111,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
     @Override
     public List<V> scan(Predicate<K> keyFilter) {
         List<Map.Entry<K, V>> entries;
-        synchronized (this) {
+        synchronized (entriesLock) {
             entries = new ArrayList<>(store.entrySet());
         }
         return entries.stream()
@@ -113,13 +121,17 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
     }
 
     @Override
-    public synchronized Set<K> keys() {
-        return Set.copyOf(store.keySet());
+    public Set<K> keys() {
+        synchronized (entriesLock) {
+            return Set.copyOf(store.keySet());
+        }
     }
 
     @Override
-    public synchronized boolean isEmpty() {
-        return store.isEmpty();
+    public boolean isEmpty() {
+        synchronized (entriesLock) {
+            return store.isEmpty();
+        }
     }
 
     @Override
@@ -151,8 +163,10 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         }
         try {
             Map<K, V> data = objectMapper.readValue(filePath.toFile(), typeReference);
-            store.clear();
-            store.putAll(data);
+            synchronized (entriesLock) {
+                store.clear();
+                store.putAll(data);
+            }
             LOG.infov("Loaded {0} entries from {1}", store.size(), filePath);
         } catch (JacksonException e) {
             // Starting empty here silently drops all persisted state for this store, which can leave
