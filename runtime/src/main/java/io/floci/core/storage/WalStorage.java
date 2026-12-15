@@ -25,6 +25,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -96,6 +97,8 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
     private volatile IOException walFailure;
     // Mutations and compaction hold the write lock; idle stores need no new snapshot.
     private volatile boolean dirty;
+    // Removed from memory, but their DELETE record could not be appended; guarded by the write lock.
+    private final Set<K> unloggedRemovals = new LinkedHashSet<>();
 
     @FunctionalInterface
     interface ChannelSync {
@@ -132,6 +135,7 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         byte[] record = encodePuts(Map.of(key, value));
         compactionLock.writeLock().lock();
         try {
+            appendUnloggedRemovals();
             commitBufferedRecord(record);
             store.put(key, value);
             dirty = true;
@@ -153,6 +157,7 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         byte[] records = encodePuts(replacements);
         compactionLock.writeLock().lock();
         try {
+            appendUnloggedRemovals();
             commitBufferedRecord(records);
             store.putAll(replacements);
             dirty = true;
@@ -207,6 +212,7 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
             candidate.putAll(replacements);
             ByteBuffer record = ByteBuffer.allocate(1 + Integer.BYTES + payload.length);
             record.put(operation).putInt(payload.length).put(payload).flip();
+            appendUnloggedRemovals();
             commitRecord(record);
             store = candidate;
             dirty = true;
@@ -220,17 +226,45 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         return Optional.ofNullable(store.get(key));
     }
 
+    /**
+     * Best effort, as in the other backends: the entry is removed even when its DELETE record cannot be appended,
+     * and the failure is logged. The removal is then appended ahead of the next record that is, or saved by the
+     * next compaction, so a replay does not bring the entry back once either has happened. While the log is failed,
+     * compaction waits for recovery, so until then the removal is kept in memory only. Putting a removed entry back
+     * would undo what the caller asked to take away, such as a revoked credential.
+     */
     @Override
     public void delete(K key) {
         byte[] record = encodeDelete(Objects.requireNonNull(key));
         compactionLock.writeLock().lock();
         try {
-            commitBufferedRecord(record);
+            try {
+                appendUnloggedRemovals();
+                commitBufferedRecord(record);
+            } catch (StorageException exception) {
+                unloggedRemovals.add(key);
+                LOG.errorv(exception, "Removed an entry from memory but could not log the removal to {0}; the next "
+                        + "write or compaction that succeeds saves it, and until then a restart brings the entry back",
+                        walPath);
+            }
             store.remove(key);
             dirty = true;
         } finally {
             compactionLock.writeLock().unlock();
         }
+    }
+
+    /** Appends the DELETE records an earlier failed append could not, ahead of the caller's record. */
+    private void appendUnloggedRemovals() {
+        if (unloggedRemovals.isEmpty()) {
+            return;
+        }
+        ByteArrayOutputStream records = new ByteArrayOutputStream();
+        for (K key : unloggedRemovals) {
+            records.writeBytes(encodeDelete(key));
+        }
+        commitBufferedRecord(records.toByteArray());
+        unloggedRemovals.clear();
     }
 
     @Override
@@ -350,6 +384,7 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         compactionLock.writeLock().lock();
         try {
             store.clear();
+            unloggedRemovals.clear();
             closeWalWriter();
             try {
                 Files.deleteIfExists(walPath);
@@ -428,13 +463,22 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
 
         closeWalWriter();
         try {
-            Files.deleteIfExists(walPath);
+            deleteLog();
+            // Only now does the snapshot alone carry every removal: a log that survived still holds their PUTs.
+            unloggedRemovals.clear();
         } finally {
+            // A removal still pending is appended by the next write, or saved by retrying this compaction.
+            dirty = !unloggedRemovals.isEmpty();
             // Reopen even when the delete failed, so later records are still appended.
             openWalWriter();
         }
 
         LOG.debugv("Compacted {0} entries to snapshot, WAL truncated", store.size());
+    }
+
+    /** Deletes the log once its records are in the snapshot. Package-private so a test can make it fail. */
+    void deleteLog() throws IOException {
+        Files.deleteIfExists(walPath);
     }
 
     private void commitBufferedRecord(byte[] record) {

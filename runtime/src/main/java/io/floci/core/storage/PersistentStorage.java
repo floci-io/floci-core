@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -67,8 +68,10 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
             return;
         }
         Map<K, V> previous = new HashMap<>();
-        for (K key : entries.keySet()) {
-            previous.put(key, store.get(key));
+        for (Map.Entry<K, V> entry : entries.entrySet()) {
+            // Checked before any change: a null part way through putAll would leave the entries before it applied.
+            Objects.requireNonNull(entry.getValue(), "value");
+            previous.put(entry.getKey(), store.get(entry.getKey()));
         }
         store.putAll(entries);
         commitOrUndo(() -> previous.forEach(this::restore));

@@ -9,8 +9,28 @@ import java.util.function.Predicate;
 /**
  * Generic storage abstraction for the Floci emulators.
  *
- * <p>A write the file backends of this package report as failed (any write to a write-ahead log, an
- * {@link #apply}, a {@link #checkpoint()}) throws a {@link StorageException}, an {@code UncheckedIOException}.
+ * <p>What each operation of this package's backends does when the file behind it cannot be written. A failure that
+ * is reported throws a {@link StorageException}, an {@code UncheckedIOException}; the in-memory backend never fails.
+ *
+ * <table>
+ *   <caption>Failed writes, per backend</caption>
+ *   <tr><th>Operation</th><th>Persistent</th><th>Write-ahead log</th><th>Hybrid</th></tr>
+ *   <tr><td>{@code put}, {@code putAll}</td><td>throws, undone</td><td>throws, not applied</td>
+ *       <td>applied in memory, written by a later flush</td></tr>
+ *   <tr><td>{@code delete}</td><td>kept, logged</td><td>kept, logged</td><td>applied in memory</td></tr>
+ *   <tr><td>{@code clear}</td><td>kept, logged</td><td>kept, logged</td><td>kept, logged</td></tr>
+ *   <tr><td>{@link #apply}</td><td>throws, not applied</td><td>throws, not applied</td><td>applied in memory</td></tr>
+ *   <tr><td>{@link #flush()}</td><td>logged</td><td>logged</td><td>logged, retried</td></tr>
+ *   <tr><td>{@link #checkpoint()}</td><td>throws</td><td>throws</td><td>throws</td></tr>
+ * </table>
+ *
+ * <p>In persistent and write-ahead log mode, a write that adds or replaces state fails loudly, so no value is
+ * reported stored that a restart would lose. Hybrid mode writes to memory first: a value it reports stored reaches
+ * disk with the next flush, and a restart before that loses it. A removal is kept even when it cannot be saved, and
+ * the next write or compaction that succeeds saves it: putting a removed entry back would undo what the caller asked
+ * to take away, such as a revoked credential. Until then a restart brings the entry back, and in write-ahead log mode
+ * no later write succeeds once a failed write has left the log needing recovery. A caller that needs a removal on
+ * disk before it answers calls {@link #checkpoint()} after it, which throws when it cannot.
  *
  * @param <K> the key type
  * @param <V> the value type

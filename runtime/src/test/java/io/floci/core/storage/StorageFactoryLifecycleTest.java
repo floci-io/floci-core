@@ -17,6 +17,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -185,6 +186,30 @@ class StorageFactoryLifecycleTest {
         factory.loadAll();
 
         assertEquals(List.of("first", "second", "first", "second", "first", "second"), runs);
+    }
+
+    /** A reset does not stop part way: every store is cleared even when one fails, and the failure is thrown. */
+    @Test
+    void clearAllClearsEveryStoreWhenOneFails() {
+        StorageFactory factory = newFactory("persistent");
+        try {
+            IllegalStateException failure = new IllegalStateException("synthetic clear failure");
+            factory.register(tempDir.resolve("own"), () -> new InMemoryStorage<String, String>() {
+                @Override
+                public void clear() {
+                    throw failure;
+                }
+            }, backend -> { });
+            StorageBackend<String, String> other = factory.create("other", "other.json", TYPE);
+            other.put("b", "2");
+
+            assertSame(failure, assertThrows(IllegalStateException.class, factory::clearAll));
+
+            assertTrue(other.keys().isEmpty());
+            assertEquals(Map.of(), readFile(tempDir.resolve("other.json")));
+        } finally {
+            factory.shutdownAll();
+        }
     }
 
     /** A backend the emulator builds itself is loaded once and flushed and shut down with the others. */

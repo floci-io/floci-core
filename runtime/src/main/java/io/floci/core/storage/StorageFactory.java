@@ -350,12 +350,17 @@ public class StorageFactory {
         throwFirst(failures);
     }
 
-    /** Clears every store, then flushes them all. */
+    /**
+     * Clears every store, then flushes them all. Every store is cleared even when one fails, so a reset does not stop
+     * part way; the first failure is then thrown, with the others attached as suppressed.
+     */
     public synchronized void clearAll() {
+        List<RuntimeException> failures = new ArrayList<>();
         for (StorageBackend<?, ?> backend : allBackends) {
-            backend.clear();
+            runCollecting(backend::clear, failures);
         }
-        flushAll();
+        runCollecting(this::flushAll, failures);
+        throwFirst(failures);
     }
 
     /**
@@ -577,7 +582,10 @@ public class StorageFactory {
         }
         RuntimeException first = failures.getFirst();
         for (RuntimeException other : failures.subList(1, failures.size())) {
-            first.addSuppressed(other);
+            if (other != first) {
+                // A failure thrown again by a later step is the same instance, which cannot suppress itself.
+                first.addSuppressed(other);
+            }
         }
         throw first;
     }

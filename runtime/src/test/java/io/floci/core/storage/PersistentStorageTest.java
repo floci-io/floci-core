@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -96,6 +97,23 @@ class PersistentStorageTest {
         storage.put("key1", "value1");
         storage.clear();
         assertTrue(storage.get("key1").isEmpty());
+    }
+
+    /** A null value is refused before any entry changes, so a group never lands half applied. */
+    @Test
+    void aPutAllWithANullValueChangesNothing() throws IOException {
+        storage.put("key1", "original");
+        Path file = tempDir.resolve("test-store.json");
+        byte[] before = Files.readAllBytes(file);
+        Map<String, String> entries = new LinkedHashMap<>();
+        entries.put("key1", "replaced");
+        entries.put("key2", null);
+
+        assertThrows(NullPointerException.class, () -> storage.putAll(entries));
+
+        assertEquals(Set.of("key1"), storage.keys());
+        assertEquals("original", storage.get("key1").orElseThrow());
+        assertArrayEquals(before, Files.readAllBytes(file));
     }
 
     /**
