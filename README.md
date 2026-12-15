@@ -76,11 +76,13 @@ Java 25 and Docker:
 
 `StorageFactory.clearAll()` clears registered stores. For an emulator-wide reset, use
 `clearAll(Set<Path> preservedPaths)` to also delete unopened JSON stores and WAL files under the data directory.
-The `tls` directory, where every emulator keeps its certificate and its metadata, is always kept; preserve any other
-non-service directory. Stop service writers before reset and restore bootstrap
-state afterward. Each emulator must use its own data directory; prefix-specific locks do not protect a reset from
-another emulator using the same directory. Live backends clear their own files; matching symbolic links are unlinked
-without following their targets.
+The reset keeps `tls/` and its certificate metadata. Preserve any other non-service directory. Stop service
+writers before reset and restore bootstrap state afterward. Live backends clear their own files. The reset
+unlinks matching symbolic links without following their targets.
+
+Each emulator must use its own data directory. Before clearing stores, the reset checks the directory for
+another emulator's `.floci.lock` or `.floci-<name>.lock` file and refuses to run if it finds one, even if the
+other emulator has stopped. This check does not prevent another emulator from starting during the reset.
 
 ## License
 

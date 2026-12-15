@@ -7,9 +7,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.core.type.TypeReference;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -547,6 +550,66 @@ class StorageFactoryLifecycleTest {
         } finally {
             resetter.shutdownAll();
             owner.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetRefusesWhileAnotherEmulatorHoldsTheDirectory() throws IOException {
+        Path unopened = tempDir.resolve("unopened.json");
+        Files.writeString(unopened, "{\"stale\":\"value\"}");
+        StorageFactory factory = newFactory("persistent");
+        try (FileChannel channel = FileChannel.open(tempDir.resolve(".floci-gcp.lock"),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             FileLock ignored = channel.lock()) {
+            ScopedStorageBackend<String> store = accountStore(factory);
+            store.put("live", "v1");
+
+            StorageException refused = assertThrows(StorageException.class, () -> factory.clearAll(Set.of()));
+
+            assertTrue(refused.getMessage().contains(".floci-gcp.lock"));
+            assertEquals(Optional.of("v1"), store.get("live"));
+            assertTrue(Files.exists(unopened));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {".floci.lock", ".floci-az.lock"})
+    void resetRefusesWhenAStoppedEmulatorLeftItsLockFile(String lockFile) throws IOException {
+        Path unopened = tempDir.resolve("other-emulator.json");
+        Files.writeString(unopened, "{\"stale\":\"value\"}");
+        Files.writeString(tempDir.resolve(lockFile), "12345\n");
+        StorageFactory factory = new StorageFactory(TestStorageSettings.of("persistent", tempDir));
+        try {
+            ScopedStorageBackend<String> store = accountStore(factory);
+            store.put("live", "v1");
+
+            StorageException refused = assertThrows(StorageException.class, () -> factory.clearAll(Set.of()));
+
+            assertTrue(refused.getMessage().contains(lockFile));
+            assertTrue(refused.getMessage().contains("FLOCI_GCP_STORAGE_PERSISTENT_PATH"));
+            assertEquals(Optional.of("v1"), store.get("live"));
+            assertTrue(Files.exists(unopened));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetIgnoresLockFilesThatAreNotAnEmulators() throws IOException {
+        Path unopened = tempDir.resolve("unopened.json");
+        Files.writeString(unopened, "{\"stale\":\"value\"}");
+        Files.writeString(tempDir.resolve(".other.lock"), "");
+        Files.createDirectories(tempDir.resolve("nested"));
+        Files.writeString(tempDir.resolve("nested").resolve(".floci-gcp.lock"), "");
+        StorageFactory factory = newFactory("persistent");
+        try {
+            factory.clearAll(Set.of());
+
+            assertFalse(Files.exists(unopened));
+        } finally {
+            factory.shutdownAll();
         }
     }
 

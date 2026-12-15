@@ -4,6 +4,7 @@ import org.jboss.logging.Logger;
 import tools.jackson.core.type.TypeReference;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -22,6 +23,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Creates each service's {@link StorageBackend} in the storage mode its {@link StorageSettings} give it, and owns
@@ -81,6 +84,7 @@ public class StorageFactory {
     private static final Object SCOPED = new Object();
     /** Marks a path brought in through {@link #register}. */
     private static final Object REGISTERED = new Object();
+    private static final Pattern EMULATOR_LOCK_FILE = Pattern.compile("\\.floci(-[A-Za-z0-9-]+)?\\.lock");
 
     /**
      * The directory under the data directory where every emulator keeps its TLS certificate, key and certificate
@@ -383,6 +387,10 @@ public class StorageFactory {
      * without following their targets; links to directories stay, since a live store path may pass through one. Live
      * backends keep ownership of their files, so an open WAL writer is never unlinked. Kept paths are resolved before
      * anything is cleared, so a path that cannot be resolved fails the reset with every store unchanged.
+     *
+     * <p>The reset is refused, with every store unchanged, when the data directory holds another emulator's lock
+     * file ({@code .floci-az.lock} in a floci-gcp directory). Lock files stay after an emulator stops, and so do its
+     * stores, so a stopped emulator's lock file blocks the reset as well.
      */
     public synchronized void clearAll(Set<Path> preservedPaths) {
         Objects.requireNonNull(preservedPaths, "preservedPaths");
@@ -391,6 +399,7 @@ public class StorageFactory {
             return;
         }
         lockDataDirectory();
+        refuseSharedDataDirectory(dataDirectoryLock.root());
         Set<Path> protectedPaths = new HashSet<>();
         try {
             // The entry itself, never its target: a tls link to the data directory must not shield the whole tree.
@@ -442,6 +451,25 @@ public class StorageFactory {
             });
         } catch (IOException e) {
             throw new StorageException("Failed to clear unopened stores in " + dataPath, e);
+        }
+    }
+
+    private void refuseSharedDataDirectory(Path root) {
+        String ownLockFile = lockFileName(settings.configPrefix());
+        List<String> otherLockFiles;
+        try (Stream<Path> entries = Files.list(root)) {
+            otherLockFiles = entries.map(entry -> entry.getFileName().toString())
+                    .filter(name -> EMULATOR_LOCK_FILE.matcher(name).matches() && !name.equals(ownLockFile))
+                    .sorted()
+                    .toList();
+        } catch (IOException | UncheckedIOException e) {
+            throw new StorageException("Failed to check " + dataPath + " for other emulators' lock files", e);
+        }
+        if (!otherLockFiles.isEmpty()) {
+            throw new StorageException("Refusing to reset " + dataPath + ": it holds another emulator's lock file "
+                    + String.join(", ", otherLockFiles) + ", so the reset could delete that emulator's stores."
+                    + " Give each emulator its own data directory; set "
+                    + DataDirectoryLock.persistentPathVariable(settings.configPrefix()) + " to a separate path.");
         }
     }
 
