@@ -39,6 +39,8 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     private static final Logger LOG = Logger.getLogger(PersistentStorage.class);
 
+    // Readers wait for in-place writes to commit or roll back. apply publishes a separate snapshot.
+    private final Object entriesLock = new Object();
     private volatile ConcurrentHashMap<K, V> store = new ConcurrentHashMap<>();
     private final Path filePath;
     private final ObjectMapper objectMapper;
@@ -53,8 +55,10 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
     /** @throws StorageException when the file cannot be written; the write is undone */
     @Override
     public synchronized void put(K key, V value) {
-        V previous = store.put(key, value);
-        commitOrUndo(() -> restore(key, previous));
+        synchronized (entriesLock) {
+            V previous = store.put(key, value);
+            commitOrUndo(() -> restore(key, previous));
+        }
     }
 
     /**
@@ -67,14 +71,16 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         if (entries.isEmpty()) {
             return;
         }
-        Map<K, V> previous = new HashMap<>();
-        for (Map.Entry<K, V> entry : entries.entrySet()) {
-            // Checked before any change: a null part way through putAll would leave the entries before it applied.
-            Objects.requireNonNull(entry.getValue(), "value");
-            previous.put(entry.getKey(), store.get(entry.getKey()));
+        synchronized (entriesLock) {
+            Map<K, V> previous = new HashMap<>();
+            for (Map.Entry<K, V> entry : entries.entrySet()) {
+                // Checked before any change: a null part way through putAll would leave the entries before it applied.
+                Objects.requireNonNull(entry.getValue(), "value");
+                previous.put(entry.getKey(), store.get(entry.getKey()));
+            }
+            store.putAll(entries);
+            commitOrUndo(() -> previous.forEach(this::restore));
         }
-        store.putAll(entries);
-        commitOrUndo(() -> previous.forEach(this::restore));
     }
 
     @Override
@@ -98,7 +104,9 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     @Override
     public Optional<V> get(K key) {
-        return Optional.ofNullable(store.get(key));
+        synchronized (entriesLock) {
+            return Optional.ofNullable(store.get(key));
+        }
     }
 
     /** Best effort: the entry is removed even when the file cannot be written, and the failure is logged. */
@@ -117,7 +125,11 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     @Override
     public List<V> scan(Predicate<K> keyFilter) {
-        return store.entrySet().stream()
+        List<Map.Entry<K, V>> entries;
+        synchronized (entriesLock) {
+            entries = new ArrayList<>(store.entrySet());
+        }
+        return entries.stream()
                 .filter(e -> keyFilter.test(e.getKey()))
                 .map(Map.Entry::getValue)
                 .collect(Collectors.toCollection(ArrayList::new));
@@ -125,12 +137,16 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     @Override
     public Set<K> keys() {
-        return Set.copyOf(store.keySet());
+        synchronized (entriesLock) {
+            return Set.copyOf(store.keySet());
+        }
     }
 
     @Override
     public boolean isEmpty() {
-        return store.isEmpty();
+        synchronized (entriesLock) {
+            return store.isEmpty();
+        }
     }
 
     @Override
@@ -162,8 +178,10 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         }
         try {
             Map<K, V> data = objectMapper.readValue(filePath.toFile(), typeReference);
-            store.clear();
-            store.putAll(data);
+            synchronized (entriesLock) {
+                store.clear();
+                store.putAll(data);
+            }
             LOG.infov("Loaded {0} entries from {1}", store.size(), filePath);
         } catch (JacksonException e) {
             // Starting empty here silently drops all persisted state for this store, which can leave
