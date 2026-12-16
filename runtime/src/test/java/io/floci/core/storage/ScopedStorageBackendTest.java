@@ -110,6 +110,19 @@ class ScopedStorageBackendTest {
     }
 
     @Test
+    void aDurableDeleteAlsoRemovesTheEntryStoredBeforeScopes() {
+        InMemoryStorage<String, String> raw = new InMemoryStorage<>();
+        raw.put("legacy", "revoked");
+        ScopedStorageBackend<String> store = new ScopedStorageBackend<>(raw, AwsAccountKeys.INSTANCE,
+                ScopeSupplier.fixed("111111111111"), "000000000000");
+
+        store.deleteDurably("legacy");
+
+        assertEquals(Set.of(), raw.keys());
+        assertEquals(Optional.empty(), store.get("legacy"));
+    }
+
+    @Test
     void writesThatAddAnEntryReportTheirScopeAndDeletesDoNot() {
         InMemoryStorage<String, String> raw = new InMemoryStorage<>();
         raw.put("legacy", "value");

@@ -225,9 +225,18 @@ public class ScopedStorageBackend<V> implements StorageBackend<String, V> {
         delegate.delete(codec.prefix(scope) + key);
     }
 
-    /** {@link StorageBackend#deleteDurably} in {@code scope}. */
+    /**
+     * {@link StorageBackend#deleteDurably} in {@code scope}. An entry still stored under its key from before the
+     * emulator had scopes is removed too, since a later read would otherwise move it back into a scope.
+     */
     public void deleteDurablyIn(String scope, String key) {
-        delegate.deleteDurably(codec.prefix(scope) + key);
+        synchronized (this) {
+            if (codec.migratesOnRead(key) && delegate.get(key).isPresent()) {
+                // Saved with the scoped removal below: the backend writes pending removals ahead of it.
+                delegate.delete(key);
+            }
+            delegate.deleteDurably(codec.prefix(scope) + key);
+        }
     }
 
     /**
