@@ -393,7 +393,9 @@ public class StorageFactory {
         lockDataDirectory();
         Set<Path> protectedPaths = new HashSet<>();
         try {
-            addProtectedPaths(dataPath.resolve(TLS_DIRECTORY), protectedPaths);
+            // The entry itself, never its target: a tls link to the data directory must not shield the whole tree.
+            // The sweep does not follow links, so a tls link to elsewhere is kept as it is.
+            protectedPaths.add(dataDirectoryLock.root().resolve(TLS_DIRECTORY));
             for (Path path : preservedPaths) {
                 addProtectedPaths(path, protectedPaths);
             }
