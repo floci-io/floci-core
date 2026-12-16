@@ -458,8 +458,13 @@ public class StorageFactory {
         String ownLockFile = lockFileName(settings.configPrefix());
         List<String> otherLockFiles;
         try (Stream<Path> entries = Files.list(root)) {
-            otherLockFiles = entries.map(entry -> entry.getFileName().toString())
-                    .filter(name -> EMULATOR_LOCK_FILE.matcher(name).matches() && !name.equals(ownLockFile))
+            otherLockFiles = entries
+                    .filter(entry -> {
+                        String name = entry.getFileName().toString();
+                        return EMULATOR_LOCK_FILE.matcher(name).matches() && !name.equals(ownLockFile)
+                                && !Files.isDirectory(entry);
+                    })
+                    .map(entry -> entry.getFileName().toString())
                     .sorted()
                     .toList();
         } catch (IOException | UncheckedIOException e) {

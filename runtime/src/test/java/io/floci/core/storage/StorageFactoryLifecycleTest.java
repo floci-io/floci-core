@@ -553,13 +553,17 @@ class StorageFactoryLifecycleTest {
         }
     }
 
-    @Test
-    void resetRefusesWhileAnotherEmulatorHoldsTheDirectory() throws IOException {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void resetRefusesWhileAnotherEmulatorHoldsTheDirectory(boolean symlink) throws IOException {
         Path unopened = tempDir.resolve("unopened.json");
         Files.writeString(unopened, "{\"stale\":\"value\"}");
+        Path lockFile = tempDir.resolve(".floci-gcp.lock");
+        if (symlink) {
+            Files.createSymbolicLink(lockFile, Files.createFile(tempDir.resolve("lock-target")));
+        }
         StorageFactory factory = newFactory("persistent");
-        try (FileChannel channel = FileChannel.open(tempDir.resolve(".floci-gcp.lock"),
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
              FileLock ignored = channel.lock()) {
             ScopedStorageBackend<String> store = accountStore(factory);
             store.put("live", "v1");
@@ -597,10 +601,12 @@ class StorageFactoryLifecycleTest {
     }
 
     @Test
-    void resetIgnoresLockFilesThatAreNotAnEmulators() throws IOException {
+    void resetIgnoresUnrelatedLockEntries() throws IOException {
         Path unopened = tempDir.resolve("unopened.json");
         Files.writeString(unopened, "{\"stale\":\"value\"}");
         Files.writeString(tempDir.resolve(".other.lock"), "");
+        Path lockNamedDirectory = Files.createDirectory(tempDir.resolve(".floci-az.lock"));
+        Files.createSymbolicLink(tempDir.resolve(".floci-oci.lock"), lockNamedDirectory);
         Files.createDirectories(tempDir.resolve("nested"));
         Files.writeString(tempDir.resolve("nested").resolve(".floci-gcp.lock"), "");
         StorageFactory factory = newFactory("persistent");
