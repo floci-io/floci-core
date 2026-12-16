@@ -254,6 +254,23 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         }
     }
 
+    /**
+     * Removes the entry like {@link #delete}. When its DELETE record is appended, that record is the removal on disk
+     * and nothing more is written; when it cannot be, a compaction saves the removal now, or this throws.
+     */
+    @Override
+    public void deleteDurably(K key) {
+        compactionLock.writeLock().lock();
+        try {
+            delete(key);
+            if (unloggedRemovals.contains(key)) {
+                checkpoint();
+            }
+        } finally {
+            compactionLock.writeLock().unlock();
+        }
+    }
+
     /** Appends the DELETE records an earlier failed append could not, ahead of the caller's record. */
     private void appendUnloggedRemovals() {
         if (unloggedRemovals.isEmpty()) {

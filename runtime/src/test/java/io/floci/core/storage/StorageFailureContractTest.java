@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -105,6 +106,47 @@ class StorageFailureContractTest {
         Map<String, String> reloaded = fixture.reload();
         assertFalse(reloaded.keySet().stream().anyMatch(key -> key.endsWith("revoked")), reloaded.toString());
         assertTrue(reloaded.keySet().stream().anyMatch(key -> key.endsWith("next")), reloaded.toString());
+    }
+
+    /** A revocation that must not answer success for a removal a restart would undo. */
+    @ParameterizedTest(name = "{0}, scoped {1}")
+    @MethodSource("backends")
+    void aDurableDeleteThatCannotBeSavedThrowsAndStaysRemoved(Mode mode, boolean scoped) throws IOException {
+        StorageBackend<String, String> store = open(mode, scoped);
+        store.put("revoked", "credential");
+        store.put("other", "value");
+        store.flush();
+        fixture.block();
+
+        assertThrows(StorageException.class, () -> store.deleteDurably("revoked"));
+        assertTrue(store.get("revoked").isEmpty());
+
+        fixture.unblock();
+        store.put("next", "value");
+        store.checkpoint();
+        Map<String, String> reloaded = fixture.reload();
+        assertFalse(reloaded.keySet().stream().anyMatch(key -> key.endsWith("revoked")), reloaded.toString());
+    }
+
+    @ParameterizedTest(name = "{0}, scoped {1}")
+    @MethodSource("backends")
+    void aDurableDeleteIsOnDiskWhenItReturns(Mode mode, boolean scoped) throws IOException {
+        StorageBackend<String, String> store = open(mode, scoped);
+        store.put("revoked", "credential");
+        store.put("other", "value");
+        store.checkpoint();
+        byte[] snapshot = mode == Mode.WAL ? Files.readAllBytes(directory.resolve("snapshot.json")) : null;
+
+        store.deleteDurably("revoked");
+
+        assertTrue(store.get("revoked").isEmpty());
+        Map<String, String> reloaded = fixture.reload();
+        assertFalse(reloaded.keySet().stream().anyMatch(key -> key.endsWith("revoked")), reloaded.toString());
+        assertTrue(reloaded.keySet().stream().anyMatch(key -> key.endsWith("other")), reloaded.toString());
+        if (mode == Mode.WAL) {
+            // The DELETE record carries the removal, so the store is not compacted for it.
+            assertArrayEquals(snapshot, Files.readAllBytes(directory.resolve("snapshot.json")));
+        }
     }
 
     @ParameterizedTest(name = "{0}, scoped {1}")

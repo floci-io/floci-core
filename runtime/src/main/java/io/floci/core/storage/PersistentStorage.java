@@ -108,6 +108,13 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         persistToDisk();
     }
 
+    /** Removes the entry and writes the file once, throwing when it cannot; the entry stays removed either way. */
+    @Override
+    public synchronized void deleteDurably(K key) {
+        store.remove(key);
+        checkpoint();
+    }
+
     @Override
     public List<V> scan(Predicate<K> keyFilter) {
         return store.entrySet().stream()

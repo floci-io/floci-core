@@ -18,6 +18,7 @@ import java.util.function.Predicate;
  *   <tr><td>{@code put}, {@code putAll}</td><td>throws, undone</td><td>throws, not applied</td>
  *       <td>applied in memory, written by a later flush</td></tr>
  *   <tr><td>{@code delete}</td><td>kept, logged</td><td>kept, logged</td><td>applied in memory</td></tr>
+ *   <tr><td>{@link #deleteDurably}</td><td>kept, throws</td><td>kept, throws</td><td>kept, throws</td></tr>
  *   <tr><td>{@code clear}</td><td>kept, logged</td><td>kept, logged</td><td>kept, logged</td></tr>
  *   <tr><td>{@link #apply}</td><td>throws, not applied</td><td>throws, not applied</td><td>applied in memory</td></tr>
  *   <tr><td>{@link #flush()}</td><td>logged</td><td>logged</td><td>logged, retried</td></tr>
@@ -30,7 +31,7 @@ import java.util.function.Predicate;
  * the next write or compaction that succeeds saves it: putting a removed entry back would undo what the caller asked
  * to take away, such as a revoked credential. Until then a restart brings the entry back, and in write-ahead log mode
  * no later write succeeds once a failed write has left the log needing recovery. A caller that needs a removal on
- * disk before it answers calls {@link #checkpoint()} after it, which throws when it cannot.
+ * disk before it answers calls {@link #deleteDurably}, which throws when it cannot.
  *
  * @param <K> the key type
  * @param <V> the value type
@@ -59,6 +60,19 @@ public interface StorageBackend<K, V> {
     Optional<V> get(K key);
 
     void delete(K key);
+
+    /**
+     * Removes the entry like {@link #delete}, then makes sure the removal is on disk before returning, so a caller
+     * such as a credential revocation can answer success only for a removal a restart keeps. The entry stays removed
+     * in memory either way. Backends save only when the removal did not reach disk by itself.
+     *
+     * @throws StorageException when the removal cannot be saved; the entry is still removed in memory, and the next
+     *                          write or compaction that succeeds saves it
+     */
+    default void deleteDurably(K key) {
+        delete(key);
+        checkpoint();
+    }
 
     /**
      * Removes the keys as one batch: {@code apply(StorageBatch.deletes(keys))}. Kept beside {@link #apply} for the
