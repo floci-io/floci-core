@@ -15,10 +15,12 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -31,6 +33,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -95,6 +98,8 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
     private final WalDialect legacyDialect;
     private volatile DataOutputStream walWriter;
     private volatile IOException walFailure;
+    // One complete archive per failed-log episode, even when publication needs repeated retries.
+    private Path recoveryArchive;
     // Mutations and compaction hold the write lock; idle stores need no new snapshot.
     private volatile boolean dirty;
     // Removed from memory, but their DELETE record could not be appended; guarded by the write lock.
@@ -234,7 +239,8 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
      * Best effort, as in the other backends: the entry is removed even when its DELETE record cannot be appended,
      * and the failure is logged. The removal is then appended ahead of the next record that is, or saved by the
      * next compaction, so a replay does not bring the entry back once either has happened. While the log is failed,
-     * compaction waits for recovery, so until then the removal is kept in memory only. Putting a removed entry back
+     * the next checkpoint or compaction first preserves the uncertain log and atomically replaces it with the
+     * published memory state, including pending removals. Until that succeeds the removal is kept in memory only. Putting a removed entry back
      * would undo what the caller asked to take away, such as a revoked credential.
      */
     @Override
@@ -318,12 +324,15 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
      * since its last snapshot is already there and writes nothing.
      *
      * @throws StorageException when the snapshot or the log cannot be written, or when an earlier write left the
-     *                          log uncertain and it needs recovery first; the files are then left as they are
+     *                          log uncertain without a pending removal to recover
      */
     @Override
     public void checkpoint() {
         compactionLock.writeLock().lock();
         try {
+            if (walFailure != null && !unloggedRemovals.isEmpty()) {
+                recoverRemovals();
+            }
             if (walFailure != null) {
                 throw new StorageException("WAL " + walPath + " needs recovery after an uncertain write, so its "
                         + "contents cannot be checkpointed", walFailure);
@@ -412,6 +421,7 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
                 Files.deleteIfExists(snapshotPath);
                 dirty = false;
                 walFailure = null;
+                recoveryArchive = null;
             } catch (IOException e) {
                 LOG.errorv(e, "Failed to delete WAL/snapshot files");
                 // A snapshot that survived must be overwritten by the next compaction.
@@ -466,8 +476,14 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
     private void compact() {
         compactionLock.writeLock().lock();
         try {
-            if (!dirty || walFailure != null) {
+            if (!dirty) {
                 return;
+            }
+            if (walFailure != null) {
+                if (unloggedRemovals.isEmpty()) {
+                    return;
+                }
+                recoverRemovals();
             }
             compactNow();
         } catch (JacksonException | IOException e) {
@@ -475,6 +491,68 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         } finally {
             compactionLock.writeLock().unlock();
         }
+    }
+
+    /**
+     * Makes the published in-memory state authoritative after a failed append and a later removal. Failed puts
+     * were never published. Replace only the log first: a full mixed batch removes stale snapshot keys and puts
+     * every surviving value, so replay is correct even if the process stops before snapshot compaction. The old
+     * uncertain log is retained for diagnosis; it is never replayed over the replacement state.
+     */
+    private void recoverRemovals() throws IOException {
+        Map<K, V> snapshot;
+        try (InputStream input = Files.newInputStream(snapshotPath)) {
+            snapshot = snapshotMapper.readValue(input, typeReference);
+        } catch (NoSuchFileException missing) {
+            snapshot = Map.of();
+        }
+        if (snapshot == null) {
+            throw new IOException("Cannot recover from a null snapshot at " + snapshotPath);
+        }
+        Set<K> removed = new LinkedHashSet<>(snapshot.keySet());
+        removed.removeAll(store.keySet());
+        byte[] payload = walMapper.writeValueAsBytes(new MixedBatch<>(List.copyOf(removed), new HashMap<>(store)));
+        if (!Files.isRegularFile(walPath)) {
+            throw new IOException("Cannot preserve the uncertain WAL at " + walPath);
+        }
+        closeWalWriter();
+        if (recoveryArchive == null) {
+            Path retained = walPath.resolveSibling(walPath.getFileName() + ".recovery-" + UUID.randomUUID());
+            try {
+                Files.copy(walPath, retained);
+                recoveryArchive = retained;
+            } catch (IOException failure) {
+                try {
+                    Files.deleteIfExists(retained);
+                } catch (IOException cleanupFailure) {
+                    addSuppressedFailure(failure, cleanupFailure);
+                }
+                throw failure;
+            }
+        }
+        Path retained = recoveryArchive;
+        replaceRecoveryLog(payload);
+        walFailure = null;
+        recoveryArchive = null;
+        unloggedRemovals.clear();
+        dirty = true;
+        openWalWriter();
+        LOG.warnv("Recovered published memory state after a WAL failure; uncertain log retained at {0}", retained);
+    }
+
+    /** Atomically publishes the complete recovery record before any snapshot is changed. */
+    void replaceRecoveryLog(byte[] payload) throws IOException {
+        StorageFiles.writeAtomically(walPath, tempFile -> {
+            try (DataOutputStream writer = new DataOutputStream(Files.newOutputStream(tempFile))) {
+                writer.write(WalFormat.header());
+                writer.writeByte(OP_MIXED_BATCH);
+                writer.writeInt(payload.length);
+                writer.write(payload);
+            }
+            try (FileChannel channel = FileChannel.open(tempFile, StandardOpenOption.WRITE)) {
+                channelSync.force(channel);
+            }
+        });
     }
 
     /** Writes the snapshot and empties the log; the caller holds the write lock. */

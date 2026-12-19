@@ -150,3 +150,20 @@ does not prevent another emulator from starting during the reset.
 ## License
 
 [MIT](LICENSE)
+
+### WAL removal recovery
+
+A failed append can leave a WAL uncertain and block later writes. A subsequent removal remains
+in memory until it can be saved. Checkpoint (including `deleteDurably`) and background compaction
+can now recover pending removals: they preserve the uncertain log as a sibling
+`<name>.wal.recovery-<id>` file and atomically replace the active log with the published memory
+state before writing a snapshot. Failed puts that were never published are excluded. The
+replacement uses existing version-1 mixed-batch records, so replay is correct even if the process
+stops before snapshot compaction. No pending removal means the uncertain log remains untouched.
+
+Retries of the same failed-log episode reuse its completed archive instead of copying it again.
+Retained recovery logs are diagnostic archives, not replay inputs. They can contain old values;
+operators should handle them like the original data and remove them according to their retention
+policy. A failed recovery leaves writes blocked and checkpoint reports the failure; retry after
+resolving the underlying storage problem. This follows checkpoint's existing process-crash
+guarantee and does not add a power-loss guarantee.

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.core.type.TypeReference;
 
 import java.io.BufferedOutputStream;
@@ -16,11 +17,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -452,6 +455,253 @@ class WalStorageWriteFailureTest {
             store.flush();
             assertArrayEquals(committedLog, Files.readAllBytes(directory.resolve("data.wal")));
             assertTrue(Files.notExists(directory.resolve("snapshot.json")));
+        } finally {
+            store.shutdown();
+        }
+    }
+
+    @Test
+    void aDurableDeleteRecoversAnUncertainLogWithoutPublishingTheFailedPut() throws IOException {
+        AtomicBoolean failSync = new AtomicBoolean();
+        WalStorage<String, String> store = new WalStorage<>(directory.resolve("snapshot.json"),
+                directory.resolve("data.wal"), STRINGS, Long.MAX_VALUE, WalDialect.AWS_CBOR, channel -> {
+                    if (failSync.get()) {
+                        throw new IOException("synthetic sync and rollback failure");
+                    }
+                    channel.force(true);
+                });
+        store.load();
+        try {
+            store.put("revoked", "credential");
+            store.put("keep", "old");
+            store.checkpoint();
+            failSync.set(true);
+            assertThrows(StorageException.class, () -> store.apply(StorageBatch.puts(Map.of("keep", "failed"))));
+            failSync.set(false);
+            assertDoesNotThrow(() -> store.deleteDurably("revoked"));
+            assertEquals(Map.of("keep", "old"), WalStorage.readContents(directory.resolve("snapshot.json"),
+                    directory.resolve("data.wal"), STRINGS, WalDialect.AWS_CBOR));
+            store.put("later", "accepted");
+            assertEquals(Map.of("keep", "old", "later", "accepted"),
+                    WalStorage.readContents(directory.resolve("snapshot.json"), directory.resolve("data.wal"),
+                            STRINGS, WalDialect.AWS_CBOR));
+        } finally {
+            store.shutdown();
+        }
+    }
+
+    @Test
+    void recoveredRemovalsSurviveACompactionFailureAndRetainTheUncertainLog() throws Exception {
+        AtomicBoolean failSync = new AtomicBoolean();
+        AtomicBoolean failDelete = new AtomicBoolean();
+        WalStorage<String, String> store = new WalStorage<>(directory.resolve("snapshot.json"),
+                directory.resolve("data.wal"), STRINGS, Long.MAX_VALUE, WalDialect.AWS_CBOR, channel -> {
+                    if (failSync.get()) {
+                        throw new IOException("synthetic sync and rollback failure");
+                    }
+                    channel.force(true);
+                }) {
+            @Override
+            void deleteLog() throws IOException {
+                if (failDelete.get()) {
+                    throw new IOException("compaction cannot delete log");
+                }
+                super.deleteLog();
+            }
+        };
+        store.load();
+        try {
+            store.put("revoked", "credential");
+            store.checkpoint();
+            store.put("keep", "old");
+            failSync.set(true);
+            assertThrows(StorageException.class, () -> store.apply(StorageBatch.puts(Map.of("keep", "failed"))));
+            byte[] uncertain = Files.readAllBytes(directory.resolve("data.wal"));
+            store.delete("revoked");
+            failSync.set(false);
+            failDelete.set(true);
+            assertThrows(StorageException.class, store::checkpoint);
+            assertEquals(Map.of("keep", "old"), WalStorage.readContents(directory.resolve("snapshot.json"),
+                    directory.resolve("data.wal"), STRINGS, WalDialect.AWS_CBOR));
+            try (Stream<Path> files = Files.list(directory)) {
+                List<Path> retained = files.filter(path -> path.getFileName().toString().contains(".recovery-")).toList();
+                assertEquals(1, retained.size());
+                assertArrayEquals(uncertain, Files.readAllBytes(retained.getFirst()));
+            }
+        } finally {
+            failDelete.set(false);
+            store.shutdown();
+        }
+    }
+
+    @Test
+    void aFailedRecoveryPublicationLeavesTheOldFilesAndAllowsRetry() throws IOException {
+        AtomicBoolean failSync = new AtomicBoolean();
+        AtomicBoolean failRecovery = new AtomicBoolean(true);
+        WalStorage<String, String> store = new WalStorage<>(directory.resolve("snapshot.json"),
+                directory.resolve("data.wal"), STRINGS, Long.MAX_VALUE, WalDialect.AWS_CBOR, channel -> {
+                    if (failSync.get()) {
+                        throw new IOException("synthetic sync and rollback failure");
+                    }
+                    channel.force(true);
+                }) {
+            @Override
+            void replaceRecoveryLog(byte[] payload) throws IOException {
+                if (failRecovery.get()) {
+                    throw new IOException("recovery publication unavailable");
+                }
+                super.replaceRecoveryLog(payload);
+            }
+        };
+        store.load();
+        try {
+            store.put("revoked", "credential");
+            store.checkpoint();
+            byte[] snapshot = Files.readAllBytes(directory.resolve("snapshot.json"));
+            failSync.set(true);
+            assertThrows(StorageException.class, () -> store.apply(StorageBatch.puts(Map.of("failed", "value"))));
+            store.delete("revoked");
+            byte[] uncertain = Files.readAllBytes(directory.resolve("data.wal"));
+            failSync.set(false);
+            for (int retry = 0; retry < 3; retry++) {
+                assertThrows(StorageException.class, store::checkpoint);
+            }
+            try (Stream<Path> files = Files.list(directory)) {
+                assertEquals(1, files.filter(path -> path.getFileName().toString().contains(".recovery-")).count());
+            }
+            assertArrayEquals(snapshot, Files.readAllBytes(directory.resolve("snapshot.json")));
+            assertArrayEquals(uncertain, Files.readAllBytes(directory.resolve("data.wal")));
+            assertThrows(StorageException.class, () -> store.put("later", "unsafe"));
+            failRecovery.set(false);
+            store.checkpoint();
+            assertTrue(WalStorage.readContents(directory.resolve("snapshot.json"), directory.resolve("data.wal"),
+                    STRINGS, WalDialect.AWS_CBOR).isEmpty());
+            store.put("revoked", "again");
+            failSync.set(true);
+            assertThrows(StorageException.class, () -> store.apply(StorageBatch.puts(Map.of("failed", "again"))));
+            store.delete("revoked");
+            failSync.set(false);
+            store.checkpoint();
+            try (Stream<Path> files = Files.list(directory)) {
+                assertEquals(2, files.filter(path -> path.getFileName().toString().contains(".recovery-")).count());
+            }
+        } finally {
+            failRecovery.set(false);
+            store.shutdown();
+        }
+    }
+
+    @Test
+    void recoveryLogReplaysCorrectlyBeforeTheSnapshotIsReplaced() throws IOException {
+        AtomicBoolean failSync = new AtomicBoolean();
+        AtomicBoolean interruptAfterPublication = new AtomicBoolean(true);
+        WalStorage<String, String> store = new WalStorage<>(directory.resolve("snapshot.json"),
+                directory.resolve("data.wal"), STRINGS, Long.MAX_VALUE, WalDialect.AWS_CBOR, channel -> {
+                    if (failSync.get()) {
+                        throw new IOException("synthetic sync and rollback failure");
+                    }
+                    channel.force(true);
+                }) {
+            @Override
+            void replaceRecoveryLog(byte[] payload) throws IOException {
+                super.replaceRecoveryLog(payload);
+                if (interruptAfterPublication.get()) {
+                    throw new IOException("interrupted after atomic log publication");
+                }
+            }
+        };
+        store.load();
+        try {
+            store.put("revoked", "credential");
+            store.put("keep", "old");
+            store.checkpoint();
+            byte[] snapshot = Files.readAllBytes(directory.resolve("snapshot.json"));
+            store.put("added", "value");
+            failSync.set(true);
+            assertThrows(StorageException.class, () -> store.apply(StorageBatch.puts(Map.of("keep", "failed"))));
+            store.delete("revoked");
+            failSync.set(false);
+            assertThrows(StorageException.class, store::checkpoint);
+            assertArrayEquals(snapshot, Files.readAllBytes(directory.resolve("snapshot.json")));
+            assertEquals(Map.of("keep", "old", "added", "value"),
+                    WalStorage.readContents(directory.resolve("snapshot.json"), directory.resolve("data.wal"),
+                            STRINGS, WalDialect.AWS_CBOR));
+            interruptAfterPublication.set(false);
+            store.checkpoint();
+        } finally {
+            interruptAfterPublication.set(false);
+            store.shutdown();
+        }
+    }
+
+    @Test
+    void recoveryDiscardsAnUnpublishedPutEvenWhenItsCompleteRecordReachedTheLog() throws Exception {
+        WalStorage<String, String> store = store();
+        store.load();
+        Path log = directory.resolve("data.wal");
+        Path retained = directory.resolve("in-flight.wal");
+        try {
+            store.put("keep", "old");
+            store.put("revoked", "credential");
+            store.checkpoint();
+            replaceWriter(store, new DataOutputStream(OutputStream.nullOutputStream()) {
+                @Override
+                public void write(byte[] bytes, int offset, int length) throws IOException {
+                    Files.write(log, Arrays.copyOfRange(bytes, offset, offset + length),
+                            StandardOpenOption.APPEND);
+                    Files.move(log, retained);
+                    Files.createDirectory(log);
+                    throw new IOException("complete record written but rollback path unavailable");
+                }
+            });
+            assertThrows(StorageException.class, () -> store.put("keep", "failed"));
+            Files.delete(log);
+            Files.move(retained, log);
+            assertEquals("old", store.get("keep").orElseThrow());
+            assertEquals("failed", WalStorage.readContents(directory.resolve("snapshot.json"), log, STRINGS,
+                    WalDialect.AWS_CBOR).get("keep"));
+            store.deleteDurably("revoked");
+            assertEquals(Map.of("keep", "old"),
+                    WalStorage.readContents(directory.resolve("snapshot.json"), log, STRINGS, WalDialect.AWS_CBOR));
+        } finally {
+            store.shutdown();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "directory", "null", "malformed"})
+    void recoveryDistinguishesAMissingSnapshotFromAnUnreadableOne(String kind) throws IOException {
+        AtomicBoolean failSync = new AtomicBoolean();
+        Path snapshot = directory.resolve("snapshot.json");
+        Path log = directory.resolve("data.wal");
+        WalStorage<String, String> store = new WalStorage<>(snapshot, log, STRINGS, Long.MAX_VALUE,
+                WalDialect.AWS_CBOR, channel -> {
+                    if (failSync.get()) {
+                        throw new IOException("synthetic sync and rollback failure");
+                    }
+                    channel.force(true);
+                });
+        store.load();
+        try {
+            store.put("keep", "old");
+            store.put("revoked", "credential");
+            failSync.set(true);
+            assertThrows(StorageException.class, () -> store.apply(StorageBatch.puts(Map.of("keep", "failed"))));
+            store.delete("revoked");
+            failSync.set(false);
+            byte[] uncertain = Files.readAllBytes(log);
+            if (!kind.equals("missing")) {
+                if (kind.equals("directory")) {
+                    Files.createDirectory(snapshot);
+                } else {
+                    Files.writeString(snapshot, kind.equals("null") ? "null" : "not JSON");
+                }
+                assertThrows(StorageException.class, store::checkpoint);
+                assertArrayEquals(uncertain, Files.readAllBytes(log));
+                Files.delete(snapshot);
+            }
+            store.checkpoint();
+            assertEquals(Map.of("keep", "old"), WalStorage.readContents(snapshot, log, STRINGS, WalDialect.AWS_CBOR));
         } finally {
             store.shutdown();
         }
