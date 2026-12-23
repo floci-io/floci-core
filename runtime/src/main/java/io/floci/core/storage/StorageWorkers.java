@@ -20,7 +20,9 @@ public interface StorageWorkers {
 
     /**
      * Stops the background workers without a final write, letting a run in progress finish for a bounded time. Safe
-     * to call more than once, and after the backend was shut down.
+     * to call more than once, and after the backend was shut down. A file-backed implementation must also fence
+     * further writes and close its files before returning true: the factory can release the directory immediately.
+     * A final flush belongs to graceful shutdown, before this method runs.
      *
      * @return whether every worker has exited, so none can still write
      */

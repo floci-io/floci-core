@@ -104,12 +104,34 @@ public class StorageFactory {
     // Every backend that runs workers of its own, created or registered: stopped when the directory is released. By
     // identity, so a backend that compares equal to another is still tracked on its own.
     private final Set<StorageWorkers> workerBackends = Collections.newSetFromMap(new IdentityHashMap<>());
-    private final List<Runnable> otherShutdowns = new ArrayList<>();
+    private static final class RegisteredShutdown implements Runnable {
+        private final StorageBackend<?, ?> backend;
+        private final Runnable action;
+        private boolean done;
+        private boolean attempted;
+
+        private RegisteredShutdown(StorageBackend<?, ?> backend, Runnable action) {
+            this.backend = backend;
+            this.action = action;
+        }
+
+        @Override
+        public void run() {
+            if (!done) {
+                attempted = true;
+                action.run();
+                done = true;
+            }
+        }
+    }
+
+    private final List<RegisteredShutdown> otherShutdowns = new ArrayList<>();
     // create() loads each backend exactly once and loadAll() only picks up backends that were never loaded, so
     // neither path replays a store that is already live or opens a second WAL writer on top of the first.
     private final Set<StorageBackend<?, ?>> loadedBackends = Collections.newSetFromMap(new IdentityHashMap<>());
     private final List<Runnable> afterLoadHooks = new ArrayList<>();
     private DataDirectoryLock dataDirectoryLock;
+    private boolean closing;
 
     /**
      * How a file was opened, and the view its callers get. {@code opener} is the {@link StoreScoping} that built the
@@ -275,11 +297,23 @@ public class StorageFactory {
         }
         lockDataDirectory();
         B created = Objects.requireNonNull(backend.get(), "backend");
-        loadNew(created);
-        track(path, created, created, REGISTERED, "registered");
+        RegisteredShutdown cleanup = null;
         if (!(created instanceof HybridStorage<?, ?>) && !(created instanceof WalStorage<?, ?>)) {
-            otherShutdowns.add(() -> shutdown.accept(created));
+            cleanup = new RegisteredShutdown(created, () -> shutdown.accept(created));
+            otherShutdowns.add(cleanup);
         }
+        try {
+            loadNew(created);
+        } catch (RuntimeException | Error failure) {
+            if (cleanup != null && created instanceof StorageWorkers workers && !workerBackends.contains(workers)) {
+                cleanup.done = true;
+            }
+            if (cleanup != null && !cleanup.done) {
+                closing = true;
+            }
+            throw failure;
+        }
+        track(path, created, created, REGISTERED, "registered");
         return created;
     }
 
@@ -517,11 +551,12 @@ public class StorageFactory {
      * the stop would leave a writer open that nothing closes. Every step runs even when one fails; the first failure
      * is then thrown, with the others attached as suppressed. A store whose background workers do not stop, or fail
      * to, is logged rather than thrown, and keeps the directory locked (see {@link #releaseDataDirectory()}). The
-     * factory forgets its stores afterwards, so a repeated call does nothing and nothing writes into a directory it no
-     * longer owns; only a store whose workers did not stop stays tracked, so a later {@link #releaseDataDirectory()}
-     * still keeps the directory locked and {@link #workersStopped()} still reports it.
+     * factory forgets its stores only after release succeeds. Pending callbacks and workers keep the directory
+     * locked, and new store opens are rejected until cleanup completes. A repeated call retries incomplete cleanup
+     * without invoking callbacks that already succeeded.
      */
     public synchronized void shutdownAll() {
+        closing = true;
         List<RuntimeException> failures = new ArrayList<>();
         runCollecting(this::flushAll, failures);
         for (HybridStorage<?, ?> hybrid : hybridBackends) {
@@ -545,12 +580,21 @@ public class StorageFactory {
      * process exits if one of them does not, so no writer of this factory writes into a directory another emulator
      * may own. Once the directory is released the factory forgets its stores, as {@link #shutdownAll()} does: a later
      * {@link #create} opens the file afresh, a reset no longer keeps a released store's files, and a registered
-     * backend's {@code shutdown} callback, which runs after the final flush, no longer runs. Safe to repeat.
+     * backend's {@code shutdown} callback, which runs after the final flush, no longer runs. A registered backend
+     * without {@link StorageWorkers} keeps the lock and its callback until graceful shutdown completes its cleanup.
+     * Safe to repeat.
      */
     public synchronized void releaseDataDirectory() {
         if (dataDirectoryLock == null) {
             return;
         }
+        // A legacy registered backend offers only a writing shutdown callback. Keep ownership until graceful
+        // shutdown invokes it; dropping it here could leave a worker or open file behind an unlocked directory.
+        if (cleanupPending()) {
+            LOG.errorv("Cleanup for registered storage in {0} is pending; the directory stays locked", dataPath);
+            return;
+        }
+        closing = true;
         boolean stopped = true;
         for (StorageWorkers workers : workerBackends) {
             try {
@@ -572,11 +616,15 @@ public class StorageFactory {
     }
 
     /**
-     * Forgets every store once the directory is released or the stop is done. Only a backend whose workers do not
-     * report stopped stays tracked, so a later {@link #releaseDataDirectory()} still keeps the directory locked and
-     * {@link #workersStopped()} still reports it.
+     * Forgets stores only after the directory is released. Pending cleanup and workers remain tracked while the
+     * lock is held; successful registered callbacks are removed so a retry does not invoke them twice.
      */
     private void forgetStores() {
+        if (dataDirectoryLock != null) {
+            otherShutdowns.removeIf(cleanup -> cleanup.done);
+            return;
+        }
+        closing = false;
         allBackends.clear();
         storesByPath.clear();
         hybridBackends.clear();
@@ -589,10 +637,11 @@ public class StorageFactory {
     /**
      * Whether the background workers of every store this factory created or registered that runs them (see
      * {@link StorageWorkers}) have exited, so none of them can still write; true for a factory with none. For
-     * emulator tests of {@link #shutdownAll()} and {@link #releaseDataDirectory()}.
+     * emulator tests of {@link #shutdownAll()} and {@link #releaseDataDirectory()}. A registered backend without
+     * {@link StorageWorkers} counts as pending until its graceful cleanup succeeds.
      */
     public synchronized boolean workersStopped() {
-        return workerBackends.stream().allMatch(this::reportsStopped);
+        return !cleanupPending() && workerBackends.stream().allMatch(this::reportsStopped);
     }
 
     /**
@@ -674,6 +723,10 @@ public class StorageFactory {
      * overwrite what it persisted.
      */
     private Store existing(Path path, Object opener, String label, String service) {
+        if (closing) {
+            throw new IllegalStateException("Storage cleanup is pending for " + dataPath
+                    + "; complete shutdownAll() before opening stores");
+        }
         Store existing = storesByPath.get(path);
         if (existing == null) {
             return null;
@@ -753,6 +806,12 @@ public class StorageFactory {
             }
         }
         workerBackends.add(workers);
+        closing = true;
+    }
+
+    private boolean cleanupPending() {
+        return otherShutdowns.stream().anyMatch(cleanup -> !cleanup.done
+                && (cleanup.attempted || !(cleanup.backend instanceof StorageWorkers)));
     }
 
     /** Whether {@code workers} reports its workers stopped; a status that throws counts as still running. */
