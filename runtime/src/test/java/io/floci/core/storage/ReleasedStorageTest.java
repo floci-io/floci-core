@@ -146,6 +146,73 @@ class ReleasedStorageTest {
         assertTrue(backend.closed, "terminated workers do not prove that failed file cleanup succeeded");
     }
 
+    @Test
+    void failedWorkerCallbackRetainsOwnershipAndCanRetry() {
+        StorageFactory owner = factory("hybrid");
+        WorkerBackend backend = new WorkerBackend(WorkerBackend.Stop.STOPS);
+        AtomicInteger calls = new AtomicInteger();
+        owner.register(directory.resolve("worker"), () -> backend, own -> {
+            if (calls.incrementAndGet() == 1) {
+                throw new IllegalStateException("injected callback failure");
+            }
+        });
+        try {
+            assertThrows(IllegalStateException.class, owner::shutdownAll);
+            assertFalse(owner.workersStopped());
+            assertThrows(IllegalStateException.class, () -> owner.create("svc", "data.json", TYPE));
+            owner.shutdownAll();
+            owner.shutdownAll();
+            assertEquals(2, calls.get());
+            assertTrue(owner.workersStopped());
+        } finally {
+            backend.stopAs(WorkerBackend.Stop.STOPS);
+            owner.shutdownAll();
+        }
+    }
+
+    @Test
+    void deferredLegacyReleaseKeepsHybridLiveUntilItsFinalFlush() {
+        StorageFactory owner = factory("hybrid");
+        StorageBackend<String, String> store = owner.create("svc", "data.json", TYPE);
+        store.put("before", "pending");
+        owner.register(directory.resolve("legacy"), InMemoryStorage<String, String>::new, own -> { });
+        owner.releaseDataDirectory();
+        assertSame(store, owner.create("svc", "data.json", TYPE));
+        store.put("after", "must-survive");
+        owner.shutdownAll();
+        StorageFactory restarted = factory("hybrid");
+        try {
+            StorageBackend<String, String> loaded = restarted.create("svc", "data.json", TYPE);
+            assertEquals("pending", loaded.get("before").orElseThrow());
+            assertEquals("must-survive", loaded.get("after").orElseThrow());
+        } finally {
+            restarted.shutdownAll();
+        }
+    }
+
+    @Test
+    void incompleteWorkerStopExplicitlyRejectsReopening() {
+        StorageFactory owner = factory("hybrid");
+        owner.create("svc", "data.json", TYPE);
+        WorkerBackend backend = new WorkerBackend(WorkerBackend.Stop.REFUSES);
+        owner.register(directory.resolve("worker"), () -> backend, own -> { });
+        try {
+            owner.releaseDataDirectory();
+            IllegalStateException failure = assertThrows(IllegalStateException.class,
+                    () -> owner.create("svc", "data.json", TYPE));
+            assertTrue(failure.getMessage().contains("cleanup is pending"));
+        } finally {
+            backend.stopAs(WorkerBackend.Stop.STOPS);
+            owner.shutdownAll();
+        }
+        StorageFactory restarted = factory("hybrid");
+        try {
+            assertDoesNotThrow(() -> restarted.create("svc", "data.json", TYPE));
+        } finally {
+            restarted.shutdownAll();
+        }
+    }
+
     private StorageFactory factory(String mode) {
         return new StorageFactory(TestStorageSettings.of(mode, directory)
                 .withHybridFlushInterval(Duration.ofHours(1)));
