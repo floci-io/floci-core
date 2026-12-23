@@ -534,13 +534,7 @@ public class StorageFactory {
             runCollecting(shutdown, failures);
         }
         runCollecting(this::releaseDataDirectory, failures);
-        allBackends.clear();
-        storesByPath.clear();
-        hybridBackends.clear();
-        walBackends.clear();
-        workerBackends.removeIf(this::reportsStopped);
-        otherShutdowns.clear();
-        loadedBackends.clear();
+        forgetStores();
         throwFirst(failures);
     }
 
@@ -549,7 +543,9 @@ public class StorageFactory {
      * startup, the producer's disposer). The background workers of every store that runs them stop first (the
      * hybrid and WAL stores, and any registered {@link StorageWorkers}), and the directory stays locked until this
      * process exits if one of them does not, so no writer of this factory writes into a directory another emulator
-     * may own. Safe to repeat.
+     * may own. Once the directory is released the factory forgets its stores, as {@link #shutdownAll()} does: a later
+     * {@link #create} opens the file afresh, a reset no longer keeps a released store's files, and a registered
+     * backend's {@code shutdown} callback, which runs after the final flush, no longer runs. Safe to repeat.
      */
     public synchronized void releaseDataDirectory() {
         if (dataDirectoryLock == null) {
@@ -572,6 +568,22 @@ public class StorageFactory {
         }
         dataDirectoryLock.close();
         dataDirectoryLock = null;
+        forgetStores();
+    }
+
+    /**
+     * Forgets every store once the directory is released or the stop is done. Only a backend whose workers do not
+     * report stopped stays tracked, so a later {@link #releaseDataDirectory()} still keeps the directory locked and
+     * {@link #workersStopped()} still reports it.
+     */
+    private void forgetStores() {
+        allBackends.clear();
+        storesByPath.clear();
+        hybridBackends.clear();
+        walBackends.clear();
+        workerBackends.removeIf(this::reportsStopped);
+        otherShutdowns.clear();
+        loadedBackends.clear();
     }
 
     /**

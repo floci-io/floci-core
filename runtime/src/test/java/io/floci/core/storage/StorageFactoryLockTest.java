@@ -13,12 +13,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -412,6 +415,92 @@ class StorageFactoryLockTest {
             factory.releaseDataDirectory();
         }
         assertFalse(isLockedByThisJvm());
+    }
+
+    /**
+     * A WAL store closes its log when the directory is released: a later write through it throws, and neither it nor
+     * the factory's later shutdown changes a byte the next owner replays.
+     */
+    @Test
+    void aWalWriteAfterReleaseLeavesTheReleasedLogUntouched() throws IOException {
+        StorageFactory first = factory("wal", tempDir);
+        StorageBackend<String, String> released = first.create("gcs", "gcs-buckets.json", STRING_MAP);
+        released.put("before", "1");
+        Path log = first.walFile("gcs-buckets.json");
+        byte[] logBeforeRelease = Files.readAllBytes(log);
+        first.releaseDataDirectory();
+
+        StorageException e = assertThrows(StorageException.class, () -> released.put("after", "2"));
+        assertEquals("WAL writer is not open", e.getMessage());
+        assertTrue(e.getCause().getMessage().contains("released"), e.getCause().getMessage());
+        first.shutdownAll();
+        assertArrayEquals(logBeforeRelease, Files.readAllBytes(log));
+        assertFalse(Files.exists(first.snapshotFile("gcs-buckets.json")));
+
+        StorageFactory second = factory("wal", tempDir);
+        try {
+            StorageBackend<String, String> store = second.create("gcs", "gcs-buckets.json", STRING_MAP);
+            assertEquals("1", store.get("before").orElseThrow());
+            assertEquals(Set.of("before"), store.keys());
+        } finally {
+            second.shutdownAll();
+        }
+    }
+
+    /**
+     * A release that succeeds forgets the stores, as {@link StorageFactory#shutdownAll()} does: a later create of the
+     * same file opens it afresh from disk and takes the directory again, and the released store stays fenced.
+     */
+    @Test
+    void aCreateAfterReleaseOpensTheFileAfresh() {
+        StorageFactory factory = factory("wal", tempDir);
+        StorageBackend<String, String> released = factory.create("gcs", "gcs-buckets.json", STRING_MAP);
+        released.put("before", "1");
+        factory.releaseDataDirectory();
+        assertFalse(isLockedByThisJvm());
+        try {
+            StorageBackend<String, String> reopened = factory.create("gcs", "gcs-buckets.json", STRING_MAP);
+
+            assertNotSame(released, reopened);
+            assertTrue(isLockedByThisJvm());
+            assertEquals("1", reopened.get("before").orElseThrow());
+            reopened.put("after", "2");
+            assertThrows(StorageException.class, () -> released.put("stale", "3"));
+        } finally {
+            factory.shutdownAll();
+        }
+        StorageFactory restarted = factory("wal", tempDir);
+        try {
+            assertEquals(Set.of("before", "after"),
+                    restarted.create("gcs", "gcs-buckets.json", STRING_MAP).keys());
+        } finally {
+            restarted.shutdownAll();
+        }
+    }
+
+    /**
+     * A reset after a release no longer counts the released stores as live, so it deletes their files instead of
+     * clearing them in memory only, and a restart starts empty.
+     */
+    @Test
+    void aResetAfterReleaseDeletesTheReleasedStoresFiles() {
+        StorageFactory factory = factory("wal", tempDir);
+        factory.create("gcs", "gcs-buckets.json", STRING_MAP).put("bucket", "a");
+        factory.releaseDataDirectory();
+        try {
+            factory.clearAll(Set.of());
+
+            assertFalse(Files.exists(factory.walFile("gcs-buckets.json")));
+            assertFalse(Files.exists(factory.snapshotFile("gcs-buckets.json")));
+        } finally {
+            factory.shutdownAll();
+        }
+        StorageFactory restarted = factory("wal", tempDir);
+        try {
+            assertTrue(restarted.create("gcs", "gcs-buckets.json", STRING_MAP).isEmpty());
+        } finally {
+            restarted.shutdownAll();
+        }
     }
 
     private boolean isLockedByThisJvm() {

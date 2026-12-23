@@ -12,7 +12,9 @@ package io.floci.core.storage;
  *
  * <p>{@link HybridStorage} and {@link WalStorage} implement it. A backend an emulator builds and registers itself
  * implements it when it starts workers of its own; its {@code shutdown} callback still runs after the final flush of
- * {@link StorageFactory#shutdownAll()}, which then stops its workers too.
+ * {@link StorageFactory#shutdownAll()}, which then stops its workers too. A backend also closes in
+ * {@link #stopWorkers()} the files it would otherwise write, as {@link WalStorage} does its log: after a release its
+ * {@code shutdown} callback does not run.
  */
 public interface StorageWorkers {
 

@@ -104,6 +104,10 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
     private volatile boolean dirty;
     // Removed from memory, but their DELETE record could not be appended; guarded by the write lock.
     private final Set<K> unloggedRemovals = new LinkedHashSet<>();
+    // Set by stopWorkers() under the write lock: the files may belong to another emulator now, so nothing writes them.
+    private volatile boolean released;
+    // Whether a removal after the release was logged at error, so later ones go to debug; guarded by the write lock.
+    private boolean releasedRemovalLogged;
 
     @FunctionalInterface
     interface ChannelSync {
@@ -253,9 +257,17 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
                 commitBufferedRecord(record);
             } catch (StorageException exception) {
                 unloggedRemovals.add(key);
-                LOG.errorv(exception, "Removed an entry from memory but could not log the removal to {0}; the next "
-                        + "write or compaction that succeeds saves it, and until then a restart brings the entry back",
-                        walPath);
+                if (released && releasedRemovalLogged) {
+                    LOG.debugv("Removed an entry from memory only: {0} was released", walPath);
+                } else if (released) {
+                    releasedRemovalLogged = true;
+                    LOG.errorv(exception, "Removed an entry from memory only: {0} was released when its workers "
+                            + "stopped, so the removal is not saved; later ones are logged at debug", walPath);
+                } else {
+                    LOG.errorv(exception, "Removed an entry from memory but could not log the removal to {0}; the "
+                            + "next write or compaction that succeeds saves it, and until then a restart brings the "
+                            + "entry back", walPath);
+                }
             }
             store.remove(key);
             dirty = true;
@@ -323,13 +335,16 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
      * survives a process crash (there is no fsync of the snapshot, so not a power loss). A store with nothing new
      * since its last snapshot is already there and writes nothing.
      *
-     * @throws StorageException when the snapshot or the log cannot be written, or when an earlier write left the
-     *                          log uncertain without a pending removal to recover
+     * @throws StorageException when the snapshot or the log cannot be written, when an earlier write left the
+     *                          log uncertain without a pending removal to recover, or after {@link #stopWorkers()}
      */
     @Override
     public void checkpoint() {
         compactionLock.writeLock().lock();
         try {
+            if (released) {
+                throw releasedFailure();
+            }
             if (walFailure != null && !unloggedRemovals.isEmpty()) {
                 recoverRemovals();
             }
@@ -349,15 +364,25 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
 
     /**
      * Loads the snapshot and replays the log over it. A headerless log is read in this store's
-     * {@link WalDialect}, then folded into the snapshot and replaced by an empty version 1 log.
+     * {@link WalDialect}, then folded into the snapshot and replaced by an empty version 1 log. The whole load holds
+     * the write lock, so a {@link #stopWorkers()} that races it waits until the load has cut the log's tail,
+     * rewritten a headerless log and opened the writer, and none of that happens after it.
      *
      * @throws WalFormatException when the log holds a record its format has no reading for; the log is left as it is
      * @throws UncheckedIOException when the log cannot be read, or (a {@link StorageException}) a headerless log
-     *                              cannot be rewritten; the log is left as it is
+     *                              cannot be rewritten or {@link #stopWorkers()} has run; the log is left as it is
      */
     @Override
     public void load() {
-        load(true);
+        compactionLock.writeLock().lock();
+        try {
+            if (released) {
+                throw releasedFailure();
+            }
+            load(true);
+        } finally {
+            compactionLock.writeLock().unlock();
+        }
     }
 
     private void load(boolean writable) {
@@ -415,6 +440,11 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
         try {
             store.clear();
             unloggedRemovals.clear();
+            if (released) {
+                LOG.errorv("Cleared {0} in memory only: it was released when its workers stopped, so its files are "
+                        + "left as they are", walPath);
+                return;
+            }
             closeWalWriter();
             try {
                 Files.deleteIfExists(walPath);
@@ -434,7 +464,8 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
     }
 
     public void shutdown() {
-        stopWorkers();
+        // Not stopWorkers(): that would also fence off the final compaction.
+        StorageFiles.stop(scheduler);
         compactionLock.writeLock().lock();
         try {
             compact();
@@ -445,14 +476,29 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
     }
 
     /**
-     * Stops the background compaction without a final compaction. It is for the factory's lifecycle: do not write
-     * through the store afterwards.
+     * Stops the background compaction without a final compaction, then closes the log for good. It is for the
+     * factory's lifecycle: once it returns {@code true}, the store writes nothing more to its files, which another
+     * emulator may own after {@link StorageFactory#releaseDataDirectory()}. {@code put}, {@code putAll},
+     * {@code apply}, {@code deleteDurably}, {@link #checkpoint()} and {@link #load()} throw a
+     * {@link StorageException}; {@link #delete} and {@link #clear()} change memory only and log it; {@link #flush()}
+     * and {@link #shutdown()} write nothing. When the compaction thread does not exit the log stays open, and the
+     * factory keeps the directory locked.
      *
      * @return whether the compaction thread has exited, so no compaction can still be running
      */
     @Override
     public boolean stopWorkers() {
-        return StorageFiles.stop(scheduler);
+        if (!StorageFiles.stop(scheduler)) {
+            return false;
+        }
+        compactionLock.writeLock().lock();
+        try {
+            released = true;
+            closeWalWriter();
+        } finally {
+            compactionLock.writeLock().unlock();
+        }
+        return true;
     }
 
     @Override
@@ -479,7 +525,7 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
     private void compact() {
         compactionLock.writeLock().lock();
         try {
-            if (!dirty) {
+            if (!dirty || released) {
                 return;
             }
             if (walFailure != null) {
@@ -637,12 +683,20 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
     }
 
     private void ensureWriterOpen() {
+        if (released) {
+            throw releasedFailure();
+        }
         if (walFailure != null) {
             throw new StorageException("WAL recovery is required after an uncertain write", walFailure);
         }
         if (walWriter == null) {
             throw new StorageException("WAL writer is not open");
         }
+    }
+
+    private StorageException releasedFailure() {
+        return new StorageException("WAL writer is not open", new IOException("WAL " + walPath + " was released when "
+                + "its workers stopped, so nothing more is written to it or its snapshot"));
     }
 
     private void commitRecord(ByteBuffer record) {
@@ -979,7 +1033,14 @@ public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
         }
     }
 
+    /**
+     * Opens the log after {@link #load()}, {@link #clear()} and a compaction, which all hold the write lock. It refuses
+     * once {@link #stopWorkers()} has closed the log, so none of them reopens it.
+     */
     private void openWalWriter() {
+        if (released) {
+            throw releasedFailure();
+        }
         if (walFailure != null) {
             return;
         }
