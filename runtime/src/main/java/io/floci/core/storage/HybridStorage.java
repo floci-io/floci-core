@@ -28,6 +28,7 @@ public class HybridStorage<K, V> implements StorageBackend<K, V>, StorageWorkers
 
     private static final Logger LOG = Logger.getLogger(HybridStorage.class);
 
+    private volatile boolean released;
     private volatile ConcurrentHashMap<K, V> store = new ConcurrentHashMap<>();
     private final Path filePath;
     private final ObjectMapper objectMapper;
@@ -46,6 +47,7 @@ public class HybridStorage<K, V> implements StorageBackend<K, V>, StorageWorkers
 
     @Override
     public synchronized void put(K key, V value) {
+        requireOpen();
         store.put(key, value);
         dirty.set(true);
     }
@@ -55,6 +57,7 @@ public class HybridStorage<K, V> implements StorageBackend<K, V>, StorageWorkers
         if (batch.isEmpty()) {
             return;
         }
+        requireOpen();
         ConcurrentHashMap<K, V> candidate = new ConcurrentHashMap<>(store);
         // Applied in Map.copyOf / Set.copyOf order, so the file written from the map is laid out as before.
         candidate.keySet().removeAll(Set.copyOf(batch.deletes()));
@@ -108,6 +111,7 @@ public class HybridStorage<K, V> implements StorageBackend<K, V>, StorageWorkers
     @Override
     public void checkpoint() {
         synchronized (flushLock) {
+            requireOpen();
             try {
                 writeFile(store);
             } catch (JacksonException | IOException e) {
@@ -119,6 +123,7 @@ public class HybridStorage<K, V> implements StorageBackend<K, V>, StorageWorkers
 
     @Override
     public synchronized void load() {
+        requireOpen();
         if (!Files.exists(filePath)) {
             LOG.debugv("No persistent file found at {0}, starting with empty store", filePath);
             return;
@@ -146,8 +151,14 @@ public class HybridStorage<K, V> implements StorageBackend<K, V>, StorageWorkers
     }
 
     public void shutdown() {
-        stopWorkers();
-        flush();
+        boolean stopped = StorageFiles.stop(scheduler);
+        try {
+            flush();
+        } finally {
+            if (stopped) {
+                fenceWrites();
+            }
+        }
     }
 
     /**
@@ -158,7 +169,11 @@ public class HybridStorage<K, V> implements StorageBackend<K, V>, StorageWorkers
      */
     @Override
     public boolean stopWorkers() {
-        return StorageFiles.stop(scheduler);
+        if (!StorageFiles.stop(scheduler)) {
+            return false;
+        }
+        fenceWrites();
+        return true;
     }
 
     @Override
@@ -174,12 +189,28 @@ public class HybridStorage<K, V> implements StorageBackend<K, V>, StorageWorkers
 
     private void persistToDisk() {
         synchronized (flushLock) {
+            if (released) {
+                LOG.debugv("Storage {0} was released; changes remain in memory only", filePath);
+                return;
+            }
             try {
                 writeFile(store);
             } catch (JacksonException | IOException e) {
                 LOG.errorv(e, "Failed to persist data to {0}", filePath);
                 dirty.set(true);
             }
+        }
+    }
+
+    private synchronized void fenceWrites() {
+        synchronized (flushLock) {
+            released = true;
+        }
+    }
+
+    private void requireOpen() {
+        if (released) {
+            throw new StorageException("Storage was released: " + filePath);
         }
     }
 

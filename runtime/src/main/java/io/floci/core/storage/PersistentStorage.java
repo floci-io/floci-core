@@ -35,10 +35,11 @@ import java.util.stream.Collectors;
  * throw, and the next write that succeeds saves the removal. Putting a removed entry back would undo what the caller
  * asked to take away, such as a revoked credential.
  */
-public class PersistentStorage<K, V> implements StorageBackend<K, V> {
+public class PersistentStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
 
     private static final Logger LOG = Logger.getLogger(PersistentStorage.class);
 
+    private boolean released;
     private volatile ConcurrentHashMap<K, V> store = new ConcurrentHashMap<>();
     private final Path filePath;
     private final ObjectMapper objectMapper;
@@ -53,6 +54,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
     /** @throws StorageException when the file cannot be written; the write is undone */
     @Override
     public synchronized void put(K key, V value) {
+        requireOpen();
         V previous = store.put(key, value);
         commitOrUndo(() -> restore(key, previous));
     }
@@ -67,6 +69,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         if (entries.isEmpty()) {
             return;
         }
+        requireOpen();
         Map<K, V> previous = new HashMap<>();
         for (Map.Entry<K, V> entry : entries.entrySet()) {
             // Checked before any change: a null part way through putAll would leave the entries before it applied.
@@ -82,6 +85,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
         if (batch.isEmpty()) {
             return;
         }
+        requireOpen();
         ConcurrentHashMap<K, V> candidate = new ConcurrentHashMap<>(store);
         // Applied in Map.copyOf / Set.copyOf order, so the file written from the map is laid out as before.
         candidate.keySet().removeAll(Set.copyOf(batch.deletes()));
@@ -147,6 +151,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
      */
     @Override
     public synchronized void checkpoint() {
+        requireOpen();
         try {
             writeFile();
         } catch (JacksonException | IOException e) {
@@ -156,6 +161,7 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     @Override
     public synchronized void load() {
+        requireOpen();
         if (!Files.exists(filePath)) {
             LOG.debugv("No persistent file found at {0}, starting with empty store", filePath);
             return;
@@ -205,10 +211,31 @@ public class PersistentStorage<K, V> implements StorageBackend<K, V> {
 
     /** Best effort, for {@link #flush}, {@link #delete} and {@link #clear}: a failure is logged. */
     private synchronized void persistToDisk() {
+        if (released) {
+            LOG.debugv("Storage {0} was released; changes remain in memory only", filePath);
+            return;
+        }
         try {
             writeFile();
         } catch (JacksonException | IOException e) {
             LOG.errorv(e, "Failed to persist data to {0}", filePath);
+        }
+    }
+
+    @Override
+    public synchronized boolean stopWorkers() {
+        released = true;
+        return true;
+    }
+
+    @Override
+    public boolean workersStopped() {
+        return true;
+    }
+
+    private void requireOpen() {
+        if (released) {
+            throw new StorageException("Storage was released: " + filePath);
         }
     }
 
