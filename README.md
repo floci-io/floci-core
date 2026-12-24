@@ -39,12 +39,14 @@ closes caller-owned output streams. An attach error propagates, and interruption
 
 `io.floci.core.docker.DockerRetry` retries an idempotent Docker call on a transient transport failure, with a
 capped exponential backoff and an optional deadline across all attempts. A daemon rejection, an interruption, an
-exhausted connection pool and a socket that is missing or may not be opened surface at once. An emulator marks
+exhausted connection pool, a socket that is missing or may not be opened, and a certificate that fails validation
+surface at once. An emulator marks
 its own exceptions that must not be replayed, such as an open circuit breaker's, with `DockerRetry.NotRetryable`.
 
 `io.floci.core.docker.RetryingTarCopier` copies bytes, files, streamed tars, symbolic links and host paths into a
 container under that policy, rebuilding the archive for each attempt. A failed attempt's writer is interrupted
-and waited for, up to five seconds, before the next one starts.
+and waited for; if it is still running after five seconds the copy fails rather than start a second writer. When
+the source fails first, the copy reports that failure, with the daemon's error suppressed, and does not retry.
 
 ## Config keys
 

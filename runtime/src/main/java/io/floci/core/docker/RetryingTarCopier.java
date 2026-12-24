@@ -9,6 +9,7 @@ import org.jboss.logging.Logger;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -43,7 +44,7 @@ public final class RetryingTarCopier {
      */
     private static final int TAR_PIPE_BUFFER_BYTES = 16 * 1024 * 1024;
 
-    /** How long a failed attempt waits for its writer to stop before the next attempt starts. */
+    /** How long a failed attempt waits for its writer to stop; the copy fails if it has not. */
     private static final long WRITER_STOP_MILLIS = 5_000L;
 
     private RetryingTarCopier() {
@@ -121,24 +122,20 @@ public final class RetryingTarCopier {
     public static void copyStreamed(DockerClient docker, String containerId, String remotePath,
                                     String label, TarWriter tarWriter,
                                     int maxAttempts, long backoffMillis) {
+        copyStreamed(docker, containerId, remotePath, label, tarWriter, maxAttempts, backoffMillis,
+                WRITER_STOP_MILLIS);
+    }
+
+    /** As above, waiting {@code writerStopMillis} for a failed attempt's writer to stop. */
+    static void copyStreamed(DockerClient docker, String containerId, String remotePath, String label,
+                             TarWriter tarWriter, int maxAttempts, long backoffMillis, long writerStopMillis) {
         retry(label, containerId, maxAttempts, backoffMillis, () -> {
             AtomicReference<Throwable> writerFailure = new AtomicReference<>();
             Thread streamer = null;
             try (PipedOutputStream pos = new PipedOutputStream();
                  PipedInputStream pis = new PipedInputStream(pos, TAR_PIPE_BUFFER_BYTES)) {
-                streamer = new Thread(() -> {
-                    try (pos) {
-                        tarWriter.write(pos);
-                    } catch (Throwable e) {
-                        // Recorded and rechecked below instead of just logged: closing the pipe
-                        // here without producing output looks like a clean, empty tar to the
-                        // reader, the daemon accepts it and exec() below returns normally,
-                        // so a writer failure (e.g. the source file went missing) would otherwise
-                        // report success while nothing (or a truncated file) was actually copied.
-                        writerFailure.set(e);
-                        LOG.debugv("Tar streamer for {0} ended early: {1}", label, e.getMessage());
-                    }
-                }, "tar-streamer-" + label);
+                PipeSink sink = new PipeSink(pos);
+                streamer = new Thread(() -> stream(label, tarWriter, sink, writerFailure), "tar-streamer-" + label);
                 streamer.start();
                 try {
                     docker.copyArchiveToContainerCmd(containerId)
@@ -146,9 +143,18 @@ public final class RetryingTarCopier {
                             .withTarInputStream(pis)
                             .exec();
                 } catch (RuntimeException e) {
+                    // Read before the interrupt, which makes a healthy writer fail too.
+                    Throwable failure = writerFailure.get();
                     // The pipes close on the way out, which ends a writer blocked on a write; the
-                    // interrupt ends one waiting on its source, so a retry never runs two writers.
+                    // interrupt ends one waiting on its source.
                     streamer.interrupt();
+                    if (failure != null && !sink.caused(failure)) {
+                        // The source failed first and cut the tar short, which is what the daemon
+                        // then reported: the source is the cause, and a retry would only repeat it.
+                        DockerRetry.LocalFailure local = writerFailed(label, failure);
+                        local.addSuppressed(e);
+                        throw local;
+                    }
                     throw e;
                 }
                 // Joined before the try-with-resources closes pos/pis on the way out: a real
@@ -157,22 +163,111 @@ public final class RetryingTarCopier {
                 // pos out from under a still-writing streamer (as a mocked/short-circuited exec()
                 // would) turns its own write into a spurious "Pipe closed" failure.
                 streamer.join();
-            } finally {
-                if (streamer != null && streamer.isAlive()) {
-                    streamer.join(WRITER_STOP_MILLIS);
+            } catch (RuntimeException | InterruptedException e) {
+                if (streamer != null) {
+                    streamer.join(writerStopMillis);
                     if (streamer.isAlive()) {
-                        LOG.warnv("Tar streamer for {0} did not stop within {1} ms", label, WRITER_STOP_MILLIS);
+                        if (e instanceof InterruptedException) {
+                            // The failure below replaces it, so the caller learns of it from the flag.
+                            Thread.currentThread().interrupt();
+                        }
+                        // A retry would run a second writer beside this one, over the same source.
+                        throw new DockerRetry.LocalFailure("Tar streamer for " + label + " did not stop within "
+                                + writerStopMillis + " ms of a failed attempt: " + e, e);
                     }
                 }
+                throw e;
             }
             Throwable failure = writerFailure.get();
             if (failure != null) {
                 // exec() already returned, so the daemon transport was fine: this is a local
                 // writer failure that rebuilding the copy would only repeat.
-                throw new DockerRetry.LocalFailure("Tar streamer for " + label + " failed: "
-                        + failure.getMessage(), failure);
+                throw writerFailed(label, failure);
             }
         });
+    }
+
+    /** Runs one attempt's writer, recording its failure before the pipe closes and the daemon sees EOF. */
+    private static void stream(String label, TarWriter tarWriter, PipeSink sink,
+                               AtomicReference<Throwable> writerFailure) {
+        try (sink) {
+            try {
+                tarWriter.write(sink);
+            } catch (Throwable e) {
+                // Recorded for the copy to check instead of just logged: closing the pipe without
+                // producing output looks like a clean, empty tar to the reader, the daemon accepts
+                // it and exec() returns normally, so a writer failure (e.g. the source file went
+                // missing) would otherwise report success while nothing (or a truncated file) was
+                // actually copied.
+                writerFailure.set(e);
+                LOG.debugv("Tar streamer for {0} ended early: {1}", label, e.getMessage());
+            }
+        } catch (IOException e) {
+            writerFailure.compareAndSet(null, e);
+        }
+    }
+
+    private static DockerRetry.LocalFailure writerFailed(String label, Throwable failure) {
+        return new DockerRetry.LocalFailure("Tar streamer for " + label + " failed: " + failure.getMessage(),
+                failure);
+    }
+
+    /**
+     * The writer's end of the pipe, remembering its own failure: a writer that fails because the
+     * daemon stopped reading is told apart from one that fails on its source.
+     */
+    private static final class PipeSink extends FilterOutputStream {
+
+        private volatile IOException failure;
+
+        PipeSink(OutputStream out) {
+            super(out);
+        }
+
+        /** True when {@code t}, or a cause of it, is a failure of the pipe. */
+        boolean caused(Throwable t) {
+            for (Throwable c = t; c != null; c = c.getCause()) {
+                if (c == failure) {
+                    return true;
+                }
+                if (c.getCause() == c) {
+                    break;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            try {
+                out.write(b);
+            } catch (IOException e) {
+                throw record(e);
+            }
+        }
+
+        @Override
+        public void write(byte[] bytes, int offset, int length) throws IOException {
+            try {
+                out.write(bytes, offset, length);
+            } catch (IOException e) {
+                throw record(e);
+            }
+        }
+
+        @Override
+        public void flush() throws IOException {
+            try {
+                out.flush();
+            } catch (IOException e) {
+                throw record(e);
+            }
+        }
+
+        private IOException record(IOException e) {
+            failure = e;
+            return e;
+        }
     }
 
     /** Copies a host path, letting docker-java build the tar; rebuilt per attempt. */
