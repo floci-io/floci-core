@@ -24,6 +24,17 @@ stay in the emulators.
 
 `io.floci:floci-core-test`, the test helpers the emulators share, is added with the first helper that moves in.
 
+## Container commands
+
+`io.floci.core.docker.ContainerExec` runs Docker exec commands with separate or merged output, a bounded wait,
+and the command's exit status. Creation and inspection can use a control client while output uses a streaming
+client. A timeout closes the attach stream and reports `timedOut`, leaving the command running in the container.
+
+The `run` and `runMerged` entry points log output-write failures and continue capturing other frames.
+`runCheckedOutput` and `runMergedCheckedOutput` instead report incomplete capture as `UncheckedIOException`
+after completion; checked calls also accept an optional exec user and a per-command environment. Neither path
+closes caller-owned output streams. An attach error propagates, and interruption preserves the interrupt flag.
+
 ## Config keys
 
 Core reads one canonical name per setting and accepts each emulator's legacy names through an interceptor, using
