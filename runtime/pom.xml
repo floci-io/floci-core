@@ -29,6 +29,11 @@
             <groupId>com.github.docker-java</groupId>
             <artifactId>docker-java-core</artifactId>
         </dependency>
+        <!-- The tar archives RetryingTarCopier builds; docker-java-core brings the same library. -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-compress</artifactId>
+        </dependency>
         <!-- The request mappers' setup and the customizers of the mapper Quarkus manages (io.floci.core.json). -->
         <dependency>
             <groupId>io.quarkus</groupId>
@@ -52,6 +57,12 @@
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The transport every emulator uses, for the retry policy's tests of its exceptions. -->
+        <dependency>
+            <groupId>com.github.docker-java</groupId>
+            <artifactId>docker-java-transport-httpclient5</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- Not in the Quarkus BOM; the storage format fixtures compare records field by field with it. -->

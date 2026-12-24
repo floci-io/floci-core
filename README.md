@@ -35,6 +35,17 @@ The `run` and `runMerged` entry points log output-write failures and continue ca
 after completion; checked calls also accept an optional exec user and a per-command environment. Neither path
 closes caller-owned output streams. An attach error propagates, and interruption preserves the interrupt flag.
 
+## Docker retries and copies
+
+`io.floci.core.docker.DockerRetry` retries an idempotent Docker call on a transient transport failure, with a
+capped exponential backoff and an optional deadline across all attempts. A daemon rejection, an interruption, an
+exhausted connection pool and a socket that is missing or may not be opened surface at once. An emulator marks
+its own exceptions that must not be replayed, such as an open circuit breaker's, with `DockerRetry.NotRetryable`.
+
+`io.floci.core.docker.RetryingTarCopier` copies bytes, files, streamed tars, symbolic links and host paths into a
+container under that policy, rebuilding the archive for each attempt. A failed attempt's writer is interrupted
+and waited for, up to five seconds, before the next one starts.
+
 ## Config keys
 
 Core reads one canonical name per setting and accepts each emulator's legacy names through an interceptor, using
