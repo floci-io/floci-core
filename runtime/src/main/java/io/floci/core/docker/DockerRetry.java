@@ -2,11 +2,14 @@ package io.floci.core.docker;
 
 import org.jboss.logging.Logger;
 
+import javax.net.ssl.SSLPeerUnverifiedException;
+
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.net.SocketTimeoutException;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.NoSuchFileException;
+import java.security.cert.CertificateException;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.function.LongSupplier;
@@ -86,7 +89,8 @@ public final class DockerRetry {
      * True when {@code t} (or any cause in its chain) is a transient docker I/O failure worth
      * retrying, an {@link IOException} such as {@code Broken pipe} / {@code Connection reset},
      * possibly wrapped by docker-java in a {@link RuntimeException}. A docker socket file that is
-     * missing, or that this process may not open, is never transient.
+     * missing, or that this process may not open, is never transient, and neither is a daemon whose TLS
+     * certificate fails validation.
      */
     public static boolean isTransientIo(Throwable t) {
         // InterruptedIOException covers both a genuine thread interruption (masking it would
@@ -107,7 +111,7 @@ public final class DockerRetry {
             if (c instanceof NotRetryable) {
                 return false;
             }
-            if (isUnusableSocket(c)) {
+            if (isUnusableSocket(c) || isUntrustedCertificate(c)) {
                 return false;
             }
             if (c.getCause() == c) {
@@ -139,11 +143,11 @@ public final class DockerRetry {
     /**
      * True when {@code t} says the daemon could not be reached at the transport, which is what a
      * circuit breaker counts: a transient I/O failure ({@link #isTransientIo}) or a socket that is
-     * missing or may not be opened. A wait for a pooled connection, an interruption and a
+     * missing or may not be opened, or a daemon certificate that fails validation. A wait for a pooled connection, an interruption and a
      * {@link NotRetryable} failure say nothing about the daemon and do not count.
      */
     public static boolean isDaemonFailure(Throwable t) {
-        boolean unusableSocket = false;
+        boolean unusable = false;
         for (Throwable c = t; c != null; c = c.getCause()) {
             if (c instanceof InterruptedIOException && !(c instanceof SocketTimeoutException)) {
                 return false;
@@ -151,12 +155,21 @@ public final class DockerRetry {
             if (c instanceof NotRetryable) {
                 return false;
             }
-            unusableSocket |= isUnusableSocket(c);
+            unusable |= isUnusableSocket(c) || isUntrustedCertificate(c);
             if (c.getCause() == c) {
                 break;
             }
         }
-        return unusableSocket || isTransientIo(t);
+        return unusable || isTransientIo(t);
+    }
+
+    /**
+     * True when {@code t} says the daemon's TLS certificate failed validation or does not name its
+     * host, which stays so until someone changes a certificate or the trust configuration. A
+     * handshake that breaks off for another reason, such as a dropped connection, is not matched.
+     */
+    private static boolean isUntrustedCertificate(Throwable t) {
+        return t instanceof CertificateException || t instanceof SSLPeerUnverifiedException;
     }
 
     /**

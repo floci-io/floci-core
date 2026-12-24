@@ -3,6 +3,9 @@ package io.floci.core.docker;
 import org.apache.hc.core5.http.ConnectionRequestTimeoutException;
 import org.junit.jupiter.api.Test;
 
+import javax.net.ssl.SSLHandshakeException;
+import javax.net.ssl.SSLPeerUnverifiedException;
+
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.net.BindException;
@@ -10,6 +13,7 @@ import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.NoSuchFileException;
+import java.security.cert.CertificateException;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -230,6 +234,24 @@ class DockerRetryTest {
         assertFalse(DockerRetry.isDaemonFailure(
                 new DockerRetry.LocalFailure("tar", new IOException("source missing"))));
         assertFalse(DockerRetry.isDaemonFailure(new RuntimeException("name conflict")));
+    }
+
+    @Test
+    void aCertificateThatFailsValidationIsNotRetriedButStillCountsAsADaemonFailure() {
+        SSLHandshakeException untrusted = new SSLHandshakeException("PKIX path building failed");
+        untrusted.initCause(new CertificateException("unable to find valid certification path"));
+        RuntimeException wrongHost = new RuntimeException(new SSLPeerUnverifiedException("no name matching host"));
+
+        assertFalse(DockerRetry.isTransientIo(new RuntimeException(untrusted)));
+        assertFalse(DockerRetry.isTransientIo(wrongHost));
+        assertTrue(DockerRetry.isDaemonFailure(new RuntimeException(untrusted)));
+        assertTrue(DockerRetry.isDaemonFailure(wrongHost));
+    }
+
+    @Test
+    void aHandshakeCutShortByTheConnectionIsStillTransient() {
+        assertTrue(DockerRetry.isTransientIo(
+                new RuntimeException(new SSLHandshakeException("Remote host terminated the handshake"))));
     }
 
     @Test

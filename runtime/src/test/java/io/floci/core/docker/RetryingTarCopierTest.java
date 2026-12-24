@@ -293,6 +293,123 @@ class RetryingTarCopierTest {
     }
 
     @Test
+    void copyStreamedDoesNotRetryWhileTheFailedAttemptsWriterIsStillRunning() {
+        DockerClient docker = mock(DockerClient.class);
+        AtomicInteger calls = new AtomicInteger();
+        failingOnce(docker, calls);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger writers = new AtomicInteger();
+        try {
+            RuntimeException e = assertThrows(RuntimeException.class,
+                    () -> RetryingTarCopier.copyStreamed(docker, "c-1", "/var/task", "fn-code", out -> {
+                        writers.incrementAndGet();
+                        awaitUninterruptibly(release);
+                    }, MAX_ATTEMPTS, 0L, 50L));
+
+            assertEquals(1, calls.get());
+            assertEquals(1, writers.get());
+            DockerRetry.LocalFailure local = assertInstanceOf(DockerRetry.LocalFailure.class, e.getCause());
+            assertTrue(local.getMessage().contains("did not stop"), local.getMessage());
+            assertTrue(local.getMessage().contains(local.getCause().getMessage()), local.getMessage());
+        } finally {
+            release.countDown();
+        }
+    }
+
+    @Test
+    void copyStreamedReportsASourceFailureThatTheDaemonAnsweredWithAnError() {
+        DockerClient docker = mock(DockerClient.class);
+        AtomicInteger calls = new AtomicInteger();
+        RuntimeException daemonError = brokenPipe();
+        failingAfterReadingToEof(docker, calls, daemonError);
+        IOException sourceError = new IOException("source file vanished");
+
+        RuntimeException e = assertThrows(RuntimeException.class,
+                () -> RetryingTarCopier.copyStreamed(docker, "c-1", "/var/task", "fn-code", out -> {
+                    out.write("partial".getBytes(StandardCharsets.UTF_8));
+                    throw sourceError;
+                }, MAX_ATTEMPTS, 0L));
+
+        assertEquals(1, calls.get(), "rebuilding the tar would fail on the same source");
+        DockerRetry.LocalFailure local = assertInstanceOf(DockerRetry.LocalFailure.class, e.getCause());
+        assertSame(sourceError, local.getCause());
+        assertSame(daemonError, local.getSuppressed()[0]);
+    }
+
+    @Test
+    void copyStreamedStillRetriesWhenTheWriterFailedOnlyBecauseTheDaemonStoppedReading() {
+        DockerClient docker = mock(DockerClient.class);
+        AtomicInteger calls = new AtomicInteger();
+        CountDownLatch writerFailed = new CountDownLatch(1);
+        CopyArchiveToContainerCmd cmd = mock(CopyArchiveToContainerCmd.class, RETURNS_SELF);
+        AtomicReference<InputStream> input = new AtomicReference<>();
+        when(cmd.withTarInputStream(any())).thenAnswer(inv -> {
+            input.set(inv.getArgument(0));
+            return cmd;
+        });
+        when(cmd.exec()).thenAnswer(inv -> {
+            if (calls.incrementAndGet() == 1) {
+                // An HTTP client closes the body it was sending before it reports the failure.
+                input.get().close();
+                assertTrue(writerFailed.await(10, TimeUnit.SECONDS));
+                awaitStreamerEnd("tar-streamer-fn-code");
+                throw brokenPipe();
+            }
+            input.get().readAllBytes();
+            return null;
+        });
+        when(docker.copyArchiveToContainerCmd(any())).thenReturn(cmd);
+
+        RetryingTarCopier.copyStreamed(docker, "c-1", "/var/task", "fn-code", out -> {
+            try {
+                byte[] block = new byte[8192];
+                for (int i = 0; i < (writerFailed.getCount() == 0 ? 1 : 1_000_000); i++) {
+                    out.write(block);
+                }
+            } catch (IOException e) {
+                writerFailed.countDown();
+                throw new IOException("could not write the archive", e);
+            }
+        }, MAX_ATTEMPTS, 0L);
+
+        assertEquals(2, calls.get());
+    }
+
+    private static void failingAfterReadingToEof(DockerClient docker, AtomicInteger calls, RuntimeException failure) {
+        CopyArchiveToContainerCmd cmd = mock(CopyArchiveToContainerCmd.class, RETURNS_SELF);
+        AtomicReference<InputStream> input = new AtomicReference<>();
+        when(cmd.withTarInputStream(any())).thenAnswer(inv -> {
+            input.set(inv.getArgument(0));
+            return cmd;
+        });
+        when(cmd.exec()).thenAnswer(inv -> {
+            calls.incrementAndGet();
+            input.get().readAllBytes();
+            throw failure;
+        });
+        when(docker.copyArchiveToContainerCmd(any())).thenReturn(cmd);
+    }
+
+    private static void awaitStreamerEnd(String name) throws InterruptedException {
+        for (Thread thread : Thread.getAllStackTraces().keySet()) {
+            if (thread.getName().equals(name)) {
+                thread.join(TimeUnit.SECONDS.toMillis(10));
+            }
+        }
+    }
+
+    private static void awaitUninterruptibly(CountDownLatch latch) {
+        while (true) {
+            try {
+                latch.await();
+                return;
+            } catch (InterruptedException e) {
+                // A source that does not answer an interrupt, such as a read on a hung mount.
+            }
+        }
+    }
+
+    @Test
     void copyHostResourceRetriesTransientBrokenPipe(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("kubeconfig.yaml");
         Files.writeString(file, "apiVersion: v1");
