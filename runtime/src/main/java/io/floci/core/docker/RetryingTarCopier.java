@@ -167,9 +167,13 @@ public final class RetryingTarCopier {
                 if (streamer != null) {
                     streamer.join(writerStopMillis);
                     if (streamer.isAlive()) {
+                        if (e instanceof InterruptedException) {
+                            // The failure below replaces it, so the caller learns of it from the flag.
+                            Thread.currentThread().interrupt();
+                        }
                         // A retry would run a second writer beside this one, over the same source.
                         throw new DockerRetry.LocalFailure("Tar streamer for " + label + " did not stop within "
-                                + writerStopMillis + " ms of a failed attempt: " + e.getMessage(), e);
+                                + writerStopMillis + " ms of a failed attempt: " + e, e);
                     }
                 }
                 throw e;

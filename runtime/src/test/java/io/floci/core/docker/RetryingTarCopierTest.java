@@ -317,6 +317,29 @@ class RetryingTarCopierTest {
     }
 
     @Test
+    void anInterruptedCopyKeepsTheInterruptWhenItsWriterIsStillRunning() {
+        DockerClient docker = mock(DockerClient.class);
+        CopyArchiveToContainerCmd cmd = mock(CopyArchiveToContainerCmd.class, RETURNS_SELF);
+        when(docker.copyArchiveToContainerCmd(any())).thenReturn(cmd);
+        CountDownLatch release = new CountDownLatch(1);
+        try {
+            Thread.currentThread().interrupt();
+
+            RuntimeException e = assertThrows(RuntimeException.class,
+                    () -> RetryingTarCopier.copyStreamed(docker, "c-1", "/var/task", "fn-code",
+                            out -> awaitUninterruptibly(release), MAX_ATTEMPTS, 0L, 50L));
+
+            assertTrue(Thread.currentThread().isInterrupted(), "the caller must still see its cancellation");
+            DockerRetry.LocalFailure local = assertInstanceOf(DockerRetry.LocalFailure.class, e.getCause());
+            assertInstanceOf(InterruptedException.class, local.getCause());
+            verify(cmd, times(1)).exec();
+        } finally {
+            Thread.interrupted();
+            release.countDown();
+        }
+    }
+
+    @Test
     void copyStreamedReportsASourceFailureThatTheDaemonAnsweredWithAnError() {
         DockerClient docker = mock(DockerClient.class);
         AtomicInteger calls = new AtomicInteger();
