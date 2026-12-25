@@ -20,5 +20,8 @@
  * directory before the first store that writes to disk; and flushes, checkpoints and stops every store it built.
  * {@link StorageBackend#checkpoint()} is the durable boundary: once it returns the store's contents survive a process
  * crash, and a failure throws a {@link StorageException}, as every write failure of the file backends does. {@link WalFormat} documents the log's bytes.
+ *
+ * <p>{@link PersistentPathValidator} checks at startup that the persistent path is writable when any of the emulator's
+ * {@link StoredServices} writes to disk.
  */
 package io.floci.core.storage;

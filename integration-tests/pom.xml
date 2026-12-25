@@ -7,7 +7,7 @@
     <parent>
         <groupId>io.floci</groupId>
         <artifactId>floci-core-parent</artifactId>
-        <version>0.3.0-SNAPSHOT</version>
+        <version>0.4.1</version>
     </parent>
 
     <artifactId>floci-core-integration-tests</artifactId>
@@ -45,6 +45,16 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <!-- Serves CoreCheckResource, which the native integration test reads. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest</artifactId>
+        </dependency>
+        <!-- Exercises configuration bootstrap before application providers have been compiled. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-grpc</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-junit</artifactId>
@@ -62,6 +72,8 @@
                     <execution>
                         <goals>
                             <goal>build</goal>
+                            <goal>generate-code</goal>
+                            <goal>generate-code-tests</goal>
                         </goals>
                     </execution>
                 </executions>

@@ -7,7 +7,7 @@
     <parent>
         <groupId>io.floci</groupId>
         <artifactId>floci-core-parent</artifactId>
-        <version>0.3.0-SNAPSHOT</version>
+        <version>0.4.1</version>
     </parent>
 
     <artifactId>floci-core</artifactId>
@@ -24,6 +24,16 @@
             <groupId>org.jboss.logging</groupId>
             <artifactId>jboss-logging</artifactId>
         </dependency>
+        <!-- The Docker client the network and host resolvers inspect the emulator's own container with. -->
+        <dependency>
+            <groupId>com.github.docker-java</groupId>
+            <artifactId>docker-java-core</artifactId>
+        </dependency>
+        <!-- The request mappers' setup and the customizers of the mapper Quarkus manages (io.floci.core.json). -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-jackson</artifactId>
+        </dependency>
         <!-- The file storages: JSON files and snapshots, CBOR write-ahead log records. -->
         <dependency>
             <groupId>tools.jackson.core</groupId>
@@ -36,6 +46,12 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Docker client stand-ins for the network and host resolvers' tests. -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- Not in the Quarkus BOM; the storage format fixtures compare records field by field with it. -->

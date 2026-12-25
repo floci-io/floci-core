@@ -67,7 +67,7 @@ class HybridStorageTest {
         store2.load();
 
         assertTrue(store2.keys().isEmpty());
-        store1.stopScheduler();
+        store1.stopWorkers();
         store2.shutdown();
     }
 

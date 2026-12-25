@@ -1,20 +1,17 @@
 name: Release
 
-# Publishes the version in pom.xml to Maven Central, from a tag. Cut a release by setting the version (no
-# -SNAPSHOT), tagging it vX.Y.Z on main and running this workflow with that tag.
-#
-# Repository secrets it needs: CENTRAL_USERNAME and CENTRAL_TOKEN (a Central Portal user token for the io.floci
-# namespace), MAVEN_GPG_PRIVATE_KEY and MAVEN_GPG_PASSPHRASE (the key that signs the artifacts).
-
+# Upload once from a stable tag; resume confirmation using the original run ID.
+# Secrets: CENTRAL_USERNAME, CENTRAL_TOKEN, MAVEN_GPG_PRIVATE_KEY, MAVEN_GPG_PASSPHRASE.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to publish, such as v0.1.0'
+        description: 'Tag to publish, such as v0.4.0'
         required: true
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: release
@@ -22,14 +19,18 @@ concurrency:
 
 jobs:
   publish:
-    name: Publish to Maven Central
+    name: Upload signed bundle to Maven Central
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     environment: release
     steps:
+      # Helpers come from the workflow revision, independently of the release tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag }}
+          path: release-source
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -42,19 +43,31 @@ jobs:
           gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
-      - name: Refuse a snapshot or a version that does not match the tag
+      - name: Build, test and upload once
         env:
           TAG: ${{ inputs.tag }}
-        run: |
-          version=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
-          if [ "v${version}" != "${TAG}" ]; then
-            echo "pom.xml has version ${version}, which does not match tag ${TAG}" >&2
-            exit 1
-          fi
-
-      - name: Build, test and publish
-        run: ./mvnw -B -Prelease deploy
-        env:
+          GH_TOKEN: ${{ github.token }}
           MAVEN_CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.CENTRAL_TOKEN }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: >-
+          python3 .github/scripts/central_release.py upload
+          --source release-source --output deployment --tag "$TAG"
+
+      - name: Preserve accepted deployment receipt
+        if: ${{ always() && hashFiles('deployment/accepted.json') != '' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: central-deployment-${{ inputs.tag }}
+          path: deployment/*.json
+          if-no-files-found: error
+          retention-days: 90
+
+  confirm:
+    name: Confirm accepted deployment
+    needs: publish
+    uses: ./.github/workflows/release-confirm.yml
+    with:
+      tag: ${{ inputs.tag }}
+      upload_run_id: ${{ format('{0}', github.run_id) }}
+    secrets: inherit

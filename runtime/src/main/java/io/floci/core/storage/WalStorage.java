@@ -15,10 +15,12 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -31,6 +33,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -79,7 +82,7 @@ import static io.floci.core.storage.WalFormat.VERSION_1;
  * length, a header of another version) fails {@link #load()} with a {@link WalFormatException} and leaves the log
  * as it is, so nothing in it is lost.
  */
-public class WalStorage<K, V> implements StorageBackend<K, V> {
+public class WalStorage<K, V> implements StorageBackend<K, V>, StorageWorkers {
 
     private static final Logger LOG = Logger.getLogger(WalStorage.class);
 
@@ -95,10 +98,16 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
     private final WalDialect legacyDialect;
     private volatile DataOutputStream walWriter;
     private volatile IOException walFailure;
+    // One complete archive per failed-log episode, even when publication needs repeated retries.
+    private Path recoveryArchive;
     // Mutations and compaction hold the write lock; idle stores need no new snapshot.
     private volatile boolean dirty;
     // Removed from memory, but their DELETE record could not be appended; guarded by the write lock.
     private final Set<K> unloggedRemovals = new LinkedHashSet<>();
+    // Set by stopWorkers() under the write lock: the files may belong to another emulator now, so nothing writes them.
+    private volatile boolean released;
+    // Whether a removal after the release was logged at error, so later ones go to debug; guarded by the write lock.
+    private boolean releasedRemovalLogged;
 
     @FunctionalInterface
     interface ChannelSync {
@@ -234,7 +243,8 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
      * Best effort, as in the other backends: the entry is removed even when its DELETE record cannot be appended,
      * and the failure is logged. The removal is then appended ahead of the next record that is, or saved by the
      * next compaction, so a replay does not bring the entry back once either has happened. While the log is failed,
-     * compaction waits for recovery, so until then the removal is kept in memory only. Putting a removed entry back
+     * the next checkpoint or compaction first preserves the uncertain log and atomically replaces it with the
+     * published memory state, including pending removals. Until that succeeds the removal is kept in memory only. Putting a removed entry back
      * would undo what the caller asked to take away, such as a revoked credential.
      */
     @Override
@@ -247,9 +257,17 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
                 commitBufferedRecord(record);
             } catch (StorageException exception) {
                 unloggedRemovals.add(key);
-                LOG.errorv(exception, "Removed an entry from memory but could not log the removal to {0}; the next "
-                        + "write or compaction that succeeds saves it, and until then a restart brings the entry back",
-                        walPath);
+                if (released && releasedRemovalLogged) {
+                    LOG.debugv("Removed an entry from memory only: {0} was released", walPath);
+                } else if (released) {
+                    releasedRemovalLogged = true;
+                    LOG.errorv(exception, "Removed an entry from memory only: {0} was released when its workers "
+                            + "stopped, so the removal is not saved; later ones are logged at debug", walPath);
+                } else {
+                    LOG.errorv(exception, "Removed an entry from memory but could not log the removal to {0}; the "
+                            + "next write or compaction that succeeds saves it, and until then a restart brings the "
+                            + "entry back", walPath);
+                }
             }
             store.remove(key);
             dirty = true;
@@ -317,13 +335,19 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
      * survives a process crash (there is no fsync of the snapshot, so not a power loss). A store with nothing new
      * since its last snapshot is already there and writes nothing.
      *
-     * @throws StorageException when the snapshot or the log cannot be written, or when an earlier write left the
-     *                          log uncertain and it needs recovery first; the files are then left as they are
+     * @throws StorageException when the snapshot or the log cannot be written, when an earlier write left the
+     *                          log uncertain without a pending removal to recover, or after {@link #stopWorkers()}
      */
     @Override
     public void checkpoint() {
         compactionLock.writeLock().lock();
         try {
+            if (released) {
+                throw releasedFailure();
+            }
+            if (walFailure != null && !unloggedRemovals.isEmpty()) {
+                recoverRemovals();
+            }
             if (walFailure != null) {
                 throw new StorageException("WAL " + walPath + " needs recovery after an uncertain write, so its "
                         + "contents cannot be checkpointed", walFailure);
@@ -340,15 +364,25 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
 
     /**
      * Loads the snapshot and replays the log over it. A headerless log is read in this store's
-     * {@link WalDialect}, then folded into the snapshot and replaced by an empty version 1 log.
+     * {@link WalDialect}, then folded into the snapshot and replaced by an empty version 1 log. The whole load holds
+     * the write lock, so a {@link #stopWorkers()} that races it waits until the load has cut the log's tail,
+     * rewritten a headerless log and opened the writer, and none of that happens after it.
      *
      * @throws WalFormatException when the log holds a record its format has no reading for; the log is left as it is
      * @throws UncheckedIOException when the log cannot be read, or (a {@link StorageException}) a headerless log
-     *                              cannot be rewritten; the log is left as it is
+     *                              cannot be rewritten or {@link #stopWorkers()} has run; the log is left as it is
      */
     @Override
     public void load() {
-        load(true);
+        compactionLock.writeLock().lock();
+        try {
+            if (released) {
+                throw releasedFailure();
+            }
+            load(true);
+        } finally {
+            compactionLock.writeLock().unlock();
+        }
     }
 
     private void load(boolean writable) {
@@ -406,12 +440,18 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         try {
             store.clear();
             unloggedRemovals.clear();
+            if (released) {
+                LOG.errorv("Cleared {0} in memory only: it was released when its workers stopped, so its files are "
+                        + "left as they are", walPath);
+                return;
+            }
             closeWalWriter();
             try {
                 Files.deleteIfExists(walPath);
                 Files.deleteIfExists(snapshotPath);
                 dirty = false;
                 walFailure = null;
+                recoveryArchive = null;
             } catch (IOException e) {
                 LOG.errorv(e, "Failed to delete WAL/snapshot files");
                 // A snapshot that survived must be overwritten by the next compaction.
@@ -424,7 +464,8 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
     }
 
     public void shutdown() {
-        stopScheduler();
+        // Not stopWorkers(): that would also fence off the final compaction.
+        StorageFiles.stop(scheduler);
         compactionLock.writeLock().lock();
         try {
             compact();
@@ -435,15 +476,33 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
     }
 
     /**
-     * Stops the background compaction without a final compaction.
+     * Stops the background compaction without a final compaction, then closes the log for good. It is for the
+     * factory's lifecycle: once it returns {@code true}, the store writes nothing more to its files, which another
+     * emulator may own after {@link StorageFactory#releaseDataDirectory()}. {@code put}, {@code putAll},
+     * {@code apply}, {@code deleteDurably}, {@link #checkpoint()} and {@link #load()} throw a
+     * {@link StorageException}; {@link #delete} and {@link #clear()} change memory only and log it; {@link #flush()}
+     * and {@link #shutdown()} write nothing. When the compaction thread does not exit the log stays open, and the
+     * factory keeps the directory locked.
      *
      * @return whether the compaction thread has exited, so no compaction can still be running
      */
-    boolean stopScheduler() {
-        return StorageFiles.stop(scheduler);
+    @Override
+    public boolean stopWorkers() {
+        if (!StorageFiles.stop(scheduler)) {
+            return false;
+        }
+        compactionLock.writeLock().lock();
+        try {
+            released = true;
+            closeWalWriter();
+        } finally {
+            compactionLock.writeLock().unlock();
+        }
+        return true;
     }
 
-    boolean isSchedulerTerminated() {
+    @Override
+    public boolean workersStopped() {
         return scheduler.isTerminated();
     }
 
@@ -466,8 +525,14 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
     private void compact() {
         compactionLock.writeLock().lock();
         try {
-            if (!dirty || walFailure != null) {
+            if (!dirty || released) {
                 return;
+            }
+            if (walFailure != null) {
+                if (unloggedRemovals.isEmpty()) {
+                    return;
+                }
+                recoverRemovals();
             }
             compactNow();
         } catch (JacksonException | IOException e) {
@@ -475,6 +540,68 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         } finally {
             compactionLock.writeLock().unlock();
         }
+    }
+
+    /**
+     * Makes the published in-memory state authoritative after a failed append and a later removal. Failed puts
+     * were never published. Replace only the log first: a full mixed batch removes stale snapshot keys and puts
+     * every surviving value, so replay is correct even if the process stops before snapshot compaction. The old
+     * uncertain log is retained for diagnosis; it is never replayed over the replacement state.
+     */
+    private void recoverRemovals() throws IOException {
+        Map<K, V> snapshot;
+        try (InputStream input = Files.newInputStream(snapshotPath)) {
+            snapshot = snapshotMapper.readValue(input, typeReference);
+        } catch (NoSuchFileException missing) {
+            snapshot = Map.of();
+        }
+        if (snapshot == null) {
+            throw new IOException("Cannot recover from a null snapshot at " + snapshotPath);
+        }
+        Set<K> removed = new LinkedHashSet<>(snapshot.keySet());
+        removed.removeAll(store.keySet());
+        byte[] payload = walMapper.writeValueAsBytes(new MixedBatch<>(List.copyOf(removed), new HashMap<>(store)));
+        if (!Files.isRegularFile(walPath)) {
+            throw new IOException("Cannot preserve the uncertain WAL at " + walPath);
+        }
+        closeWalWriter();
+        if (recoveryArchive == null) {
+            Path retained = walPath.resolveSibling(walPath.getFileName() + ".recovery-" + UUID.randomUUID());
+            try {
+                Files.copy(walPath, retained);
+                recoveryArchive = retained;
+            } catch (IOException failure) {
+                try {
+                    Files.deleteIfExists(retained);
+                } catch (IOException cleanupFailure) {
+                    addSuppressedFailure(failure, cleanupFailure);
+                }
+                throw failure;
+            }
+        }
+        Path retained = recoveryArchive;
+        replaceRecoveryLog(payload);
+        walFailure = null;
+        recoveryArchive = null;
+        unloggedRemovals.clear();
+        dirty = true;
+        openWalWriter();
+        LOG.warnv("Recovered published memory state after a WAL failure; uncertain log retained at {0}", retained);
+    }
+
+    /** Atomically publishes the complete recovery record before any snapshot is changed. */
+    void replaceRecoveryLog(byte[] payload) throws IOException {
+        StorageFiles.writeAtomically(walPath, tempFile -> {
+            try (DataOutputStream writer = new DataOutputStream(Files.newOutputStream(tempFile))) {
+                writer.write(WalFormat.header());
+                writer.writeByte(OP_MIXED_BATCH);
+                writer.writeInt(payload.length);
+                writer.write(payload);
+            }
+            try (FileChannel channel = FileChannel.open(tempFile, StandardOpenOption.WRITE)) {
+                channelSync.force(channel);
+            }
+        });
     }
 
     /** Writes the snapshot and empties the log; the caller holds the write lock. */
@@ -556,12 +683,20 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
     }
 
     private void ensureWriterOpen() {
+        if (released) {
+            throw releasedFailure();
+        }
         if (walFailure != null) {
             throw new StorageException("WAL recovery is required after an uncertain write", walFailure);
         }
         if (walWriter == null) {
             throw new StorageException("WAL writer is not open");
         }
+    }
+
+    private StorageException releasedFailure() {
+        return new StorageException("WAL writer is not open", new IOException("WAL " + walPath + " was released when "
+                + "its workers stopped, so nothing more is written to it or its snapshot"));
     }
 
     private void commitRecord(ByteBuffer record) {
@@ -898,7 +1033,14 @@ public class WalStorage<K, V> implements StorageBackend<K, V> {
         }
     }
 
+    /**
+     * Opens the log after {@link #load()}, {@link #clear()} and a compaction, which all hold the write lock. It refuses
+     * once {@link #stopWorkers()} has closed the log, so none of them reopens it.
+     */
     private void openWalWriter() {
+        if (released) {
+            throw releasedFailure();
+        }
         if (walFailure != null) {
             return;
         }

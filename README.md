@@ -9,8 +9,8 @@ Each emulator grew its own copy of the same storage, Docker, DNS, TLS and lifecy
 a fix there reaches every cloud through a version bump. Wire protocols, auth, error mapping and each cloud's catalogs
 stay in the emulators.
 
-> **Status: bootstrap.** The extension skeleton, BOM and build rules are in place; the shared classes move in from the
-> emulators one area at a time, starting with storage. Nothing is published yet.
+> **Status: early development.** Shared storage, identity, configuration, JSON setup and selected lifecycle and
+> container helpers are in place. Remaining infrastructure moves from the emulators one area at a time.
 
 ## Modules
 
@@ -26,7 +26,8 @@ stay in the emulators.
 
 ## Config keys
 
-Core reads one canonical name per setting and is to accept each emulator's current keys through an interceptor.
+Core reads one canonical name per setting and accepts each emulator's legacy names through an interceptor, using
+shared aliases and the rows its identity supplies.
 [`contract/config-keys/config-keys.md`](contract/config-keys/config-keys.md) maps every core key to the key each
 emulator uses today; it is generated from the four emulators' `@ConfigMapping` interfaces, and
 [its README](contract/config-keys/README.md) explains how to regenerate and check it.
@@ -54,6 +55,20 @@ emulator uses today; it is generated from the four emulators' `@ConfigMapping` i
 </dependencies>
 ```
 
+The dependency is one part of the integration. Each emulator also declares:
+
+- Exactly one public, concrete implementation of
+  [`EmulatorIdentity`](runtime/src/main/java/io/floci/core/identity/EmulatorIdentity.java), with a public no-argument
+  constructor, listed in
+  `META-INF/services/io.floci.core.identity.EmulatorIdentity`. It supplies the emulator's prefixes, init-hook roots,
+  legacy configuration aliases and WAL dialect, and can be found before CDI starts.
+- Exactly one root `@ConfigMapping` extending
+  [`FlociCoreConfig`](runtime/src/main/java/io/floci/core/config/FlociCoreConfig.java). Keep the emulator's prefix,
+  additional groups and differing defaults in that mapping. The extension exposes it as the shared injectable type.
+
+The build fails when either declaration is missing or ambiguous. Cloud protocols and service-specific settings stay in
+the emulator. Configuration aliases preserve old names; request/response JSON setup is separate from storage mappers.
+
 Emulators pin an exact floci-core version and bump it like any other dependency, once their own tests pass with it.
 
 ## Versioning
@@ -62,26 +77,103 @@ floci-core has its own release schedule, independent of the emulators. Versions 
 in, and `1.0.0` once all four emulators run on it. After that: minor for additions, patch for fixes (released at any
 time), major for breaking API, on-disk format or config key changes.
 
+### Publishing and confirming a release
+
+Set a stable version in the POMs and tag that commit `vX.Y.Z`. The tag must include the upload-only release
+configuration. Run **Release** from the default branch with that tag. It builds, tests, signs and uploads once;
+`./mvnw -B -Prelease deploy` also stops after upload acknowledgement rather than waiting for publication.
+
+Before Maven starts, public artifact availability checks retry transient repository failures up to six times,
+with bounded exponential backoff. An existing artifact or an inconclusive check still prevents upload. These
+retries apply only to read-only preflight probes, never to Maven deployment or an accepted upload.
+
+The workflow saves the accepted deployment ID, original tag/commit, upload run ID and hashes of the signed bundle
+files in the `central-deployment-vX.Y.Z` artifact. A separate confirmation job polls Central for up to 90 minutes
+and checks all artifact and signature files on the public repository. Success requires both `PUBLISHED` and
+matching files. Public files can appear while the Portal still reports `PUBLISHING`.
+
+If confirmation times out, run **Release confirmation** with the original `tag` and `upload_run_id`. It downloads
+that run's receipt and resumes status/repository checks without building, signing or uploading. Do not rerun the
+upload job or dispatch another Release for an accepted deployment. Upload-job reruns, tags with an existing receipt
+and versions already visible on Central are refused. The separate **Release deployment status** workflow remains
+available for inspecting a deployment ID directly.
+
+Receipts and confirmation progress are retained as workflow artifacts for 90 days; download the receipt for longer
+retention. If the runner stops before the receipt artifact is saved, recover the accepted ID from the original logs
+or Central Portal and inspect it before taking further action. A missing or expired receipt is not permission to
+upload again. This workflow change does not retrofit receipts onto older releases.
+
+The implementation uses Sonatype's documented [upload acknowledgement](https://central.sonatype.org/publish/publish-portal-maven/#waituntil)
+and [deployment status API](https://central.sonatype.org/publish/publish-portal-api/#verify-status-of-the-deployment).
+
 ## Building
 
 Java 25 and Docker:
 
 ```sh
 ./mvnw verify                          # build and run every test
-./mvnw checkstyle:check                # style rules
+./mvnw -N checkstyle:check             # root style rules
 ./mvnw verify -Pnative -pl integration-tests -am   # native image test (needs GraalVM or a container build)
 ```
+
+## Starting memory stores from saved JSON
+
+`<prefix>.storage.memory.load-on-start` defaults to `false`: memory stores start empty. After adopting a core release
+containing this setting, an emulator can enable it with its normal configuration prefix:
+
+| Emulator | Property | Environment variable |
+|---|---|---|
+| AWS | `floci.storage.memory.load-on-start` | `FLOCI_STORAGE_MEMORY_LOAD_ON_START` |
+| Azure | `floci-az.storage.memory.load-on-start` | `FLOCI_AZ_STORAGE_MEMORY_LOAD_ON_START` |
+| GCP | `floci-gcp.storage.memory.load-on-start` | `FLOCI_GCP_STORAGE_MEMORY_LOAD_ON_START` |
+| OCI | `floci-oci.storage.memory.load-on-start` | `FLOCI_OCI_STORAGE_MEMORY_LOAD_ON_START` |
+
+Set the value to `true` alongside `storage.mode=memory` and the desired `storage.persistent-path`. A memory store reads
+its persistent/hybrid `<name>.json` file once when it opens. A missing file starts empty; an unreadable or invalid file
+fails initialization. Runtime changes stay in memory, including after flush or shutdown, and the seed bytes remain
+unchanged. Reset clears an open seeded store while preserving its seed for a fresh process or factory to load again.
+WAL `<name>-snapshot.json` and `<name>.wal` files are not seed inputs. The flag affects memory stores, including services
+whose mode is overridden to memory; it does not change persistent, hybrid or WAL storage behavior.
+
+The generated configuration inventory describes the versions pinned by the emulators. It gains this key when those
+emulators adopt the core release containing it; the pinned 0.3.0 source inventory remains unchanged.
+
+## Releasing storage ownership
+
+`StorageFactory.shutdownAll()` performs the graceful final flush, runs registered shutdown callbacks, and releases the data directory. `releaseDataDirectory()` skips the final write: it stops background workers, closes their files, and fences the built-in disk stores before unlocking. Retained persistent, hybrid and WAL handles cannot write to a newly opened store's files. Puts, batches, loads and checkpoints reject the released handle; best-effort deletes and clears can still change memory, while flushes write nothing.
+
+A registered file-backed backend implements `StorageWorkers` to provide the same no-final-write stop, file closure and write fencing. When a registered backend has only a graceful shutdown callback, the factory retains its directory lock and callback until `shutdownAll()` completes that cleanup. A failed callback remains available for retry, including callbacks belonging to a backend with workers. A deferred legacy release leaves stores live while the lock is retained, so the later graceful shutdown can still perform its final flush. Once shutdown or worker stopping has begun, reopening stores is explicitly rejected until cleanup completes. `workersStopped()` conservatively reports false while such cleanup is pending. A failed load retains cleanup ownership too. This prevents an unknown writer from outliving the directory lock.
 
 ## Resetting storage
 
 `StorageFactory.clearAll()` clears registered stores. For an emulator-wide reset, use
 `clearAll(Set<Path> preservedPaths)` to also delete unopened JSON stores and WAL files under the data directory.
-The `tls` directory, where every emulator keeps its certificate and its metadata, is always kept; preserve any other
-non-service directory. Stop service writers before reset and restore bootstrap
-state afterward. Each emulator must use its own data directory; prefix-specific locks do not protect a reset from
-another emulator using the same directory. Live backends clear their own files; matching symbolic links are unlinked
-without following their targets.
+The reset keeps `tls/` and its certificate metadata. Preserve any other non-service directory. Stop service
+writers before reset and restore bootstrap state afterward. Live backends clear their own files. The reset
+unlinks matching symbolic links without following their targets.
+
+Each emulator must use its own data directory. Before clearing stores, the reset checks the directory for
+another emulator's `.floci.lock` or `.floci-<name>.lock` file and refuses to run if it finds one, even if the
+other emulator has stopped. Directories and symlinks to directories do not count as lock files. This check
+does not prevent another emulator from starting during the reset.
 
 ## License
 
 [MIT](LICENSE)
+
+### WAL removal recovery
+
+A failed append can leave a WAL uncertain and block later writes. A subsequent removal remains
+in memory until it can be saved. Checkpoint (including `deleteDurably`) and background compaction
+can now recover pending removals: they preserve the uncertain log as a sibling
+`<name>.wal.recovery-<id>` file and atomically replace the active log with the published memory
+state before writing a snapshot. Failed puts that were never published are excluded. The
+replacement uses existing version-1 mixed-batch records, so replay is correct even if the process
+stops before snapshot compaction. No pending removal means the uncertain log remains untouched.
+
+Retries of the same failed-log episode reuse its completed archive instead of copying it again.
+Retained recovery logs are diagnostic archives, not replay inputs. They can contain old values;
+operators should handle them like the original data and remove them according to their retention
+policy. A failed recovery leaves writes blocked and checkpoint reports the failure; retry after
+resolving the underlying storage problem. This follows checkpoint's existing process-crash
+guarantee and does not add a power-loss guarantee.

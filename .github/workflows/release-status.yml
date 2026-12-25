@@ -1,0 +1,52 @@
+name: Release deployment status
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployment_id:
+        description: 'Existing Central deployment UUID to inspect'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    name: Inspect existing Central deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    steps:
+      - name: Read deployment status
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
+          DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import uuid
+
+          deployment_id = str(uuid.UUID(os.environ['DEPLOYMENT_ID']))
+          credentials = os.environ['CENTRAL_USERNAME'] + ':' + os.environ['CENTRAL_TOKEN']
+          authorization = base64.b64encode(credentials.encode()).decode()
+          query = urllib.parse.urlencode({'id': deployment_id})
+          request = urllib.request.Request(
+              'https://central.sonatype.com/api/v1/publisher/status?' + query,
+              method='POST', headers={'Authorization': 'Bearer ' + authorization})
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  data = json.load(response)
+          except urllib.error.HTTPError as error:
+              raise SystemExit('Central status request returned HTTP ' + str(error.code))
+          result = {key: data.get(key) for key in
+                    ['deploymentId', 'deploymentName', 'deploymentState', 'purls', 'errors']}
+          print(json.dumps(result, indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('```json\n' + json.dumps(result, indent=2) + '\n```\n')
+          PY

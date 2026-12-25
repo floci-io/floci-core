@@ -3,139 +3,144 @@
 # Columns: key, env var, Java type, @WithDefault, bundled application.yml value, source, flags
 # A '*' segment is a Map key; '[*]' is a List index (env var: ..._0__FIELD).
 key	env	type	default	bundled	source	flags
-floci-oci.port	FLOCI_OCI_PORT	int	4599	4599 @ application.yml:47	src/main/java/io/floci/oci/config/EmulatorConfig.java:15	
-floci-oci.base-url	FLOCI_OCI_BASE_URL	String	http://localhost:4599	http://localhost:4599 @ application.yml:49	src/main/java/io/floci/oci/config/EmulatorConfig.java:18	
-floci-oci.hostname	FLOCI_OCI_HOSTNAME	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:27	
-floci-oci.default-region	FLOCI_OCI_DEFAULT_REGION	String	us-ashburn-1	us-ashburn-1 @ application.yml:52	src/main/java/io/floci/oci/config/EmulatorConfig.java:45	
-floci-oci.default-realm	FLOCI_OCI_DEFAULT_REALM	String	oc1	oc1 @ application.yml:53	src/main/java/io/floci/oci/config/EmulatorConfig.java:49	
-floci-oci.default-tenancy-id	FLOCI_OCI_DEFAULT_TENANCY_ID	String	ocid1.tenancy.oc1..flocilocaltenancy0000000000000000000000000000000000000000	ocid1.tenancy.oc1..flocilocaltenancy0000000000000000000000000000000000000000 @ application.yml:54	src/main/java/io/floci/oci/config/EmulatorConfig.java:53	
-floci-oci.default-namespace	FLOCI_OCI_DEFAULT_NAMESPACE	String	floci-local	floci-local @ application.yml:55	src/main/java/io/floci/oci/config/EmulatorConfig.java:61	
-floci-oci.max-request-size	FLOCI_OCI_MAX_REQUEST_SIZE	int	2048	2048 @ application.yml:48	src/main/java/io/floci/oci/config/EmulatorConfig.java:64	
-floci-oci.storage.mode	FLOCI_OCI_STORAGE_MODE	String	memory	memory @ application.yml:58	src/main/java/io/floci/oci/config/EmulatorConfig.java:140	
-floci-oci.storage.persistent-path	FLOCI_OCI_STORAGE_PERSISTENT_PATH	String	./data	./data @ application.yml:59	src/main/java/io/floci/oci/config/EmulatorConfig.java:143	
-floci-oci.storage.host-persistent-path	FLOCI_OCI_STORAGE_HOST_PERSISTENT_PATH	String	${floci-oci.storage.persistent-path}	./data @ application.yml:60	src/main/java/io/floci/oci/config/EmulatorConfig.java:147	
-floci-oci.storage.prune-volumes-on-delete	FLOCI_OCI_STORAGE_PRUNE_VOLUMES_ON_DELETE	boolean	false	false @ application.yml:61	src/main/java/io/floci/oci/config/EmulatorConfig.java:155	
-floci-oci.storage.wal.compaction-interval-ms	FLOCI_OCI_STORAGE_WAL_COMPACTION_INTERVAL_MS	long	30000	30000 @ application.yml:63	src/main/java/io/floci/oci/config/EmulatorConfig.java:176	
-floci-oci.storage.services.*.mode	FLOCI_OCI_STORAGE_SERVICES_*_MODE	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:168	map-group
-floci-oci.storage.services.*.flush-interval-ms	FLOCI_OCI_STORAGE_SERVICES_*_FLUSH_INTERVAL_MS	long	5000		src/main/java/io/floci/oci/config/EmulatorConfig.java:171	map-group
-floci-oci.dns.extra-suffixes	FLOCI_OCI_DNS_EXTRA_SUFFIXES	Optional<List<String>>			src/main/java/io/floci/oci/config/EmulatorConfig.java:90	
-floci-oci.dns.container-fallback-enabled	FLOCI_OCI_DNS_CONTAINER_FALLBACK_ENABLED	boolean	true	true @ application.yml:72	src/main/java/io/floci/oci/config/EmulatorConfig.java:98	
-floci-oci.dns.container-fallback-servers	FLOCI_OCI_DNS_CONTAINER_FALLBACK_SERVERS	List<String>	8.8.8.8,8.8.4.4	8.8.8.8,8.8.4.4 @ application.yml:74	src/main/java/io/floci/oci/config/EmulatorConfig.java:106	
-floci-oci.dns.host-port	FLOCI_OCI_DNS_HOST_PORT	OptionalInt			src/main/java/io/floci/oci/config/EmulatorConfig.java:114	
-floci-oci.auth.require-signature	FLOCI_OCI_AUTH_REQUIRE_SIGNATURE	boolean	false	false @ application.yml:80	src/main/java/io/floci/oci/config/EmulatorConfig.java:186	
-floci-oci.auth.signature-verification	FLOCI_OCI_AUTH_SIGNATURE_VERIFICATION	SignatureVerificationMode	off	off @ application.yml:83	src/main/java/io/floci/oci/config/EmulatorConfig.java:196	
-floci-oci.auth.trusted-public-keys	FLOCI_OCI_AUTH_TRUSTED_PUBLIC_KEYS	Optional<List<String>>			src/main/java/io/floci/oci/config/EmulatorConfig.java:203	
-floci-oci.auth.policy-enforcement	FLOCI_OCI_AUTH_POLICY_ENFORCEMENT	boolean	false	false @ application.yml:88	src/main/java/io/floci/oci/config/EmulatorConfig.java:212	
-floci-oci.security.extra-cors-allowed-origins	FLOCI_OCI_SECURITY_EXTRA_CORS_ALLOWED_ORIGINS	Optional<List<String>>			src/main/java/io/floci/oci/config/EmulatorConfig.java:118	
-floci-oci.security.extra-cors-allowed-headers	FLOCI_OCI_SECURITY_EXTRA_CORS_ALLOWED_HEADERS	Optional<List<String>>			src/main/java/io/floci/oci/config/EmulatorConfig.java:120	
-floci-oci.security.extra-cors-expose-headers	FLOCI_OCI_SECURITY_EXTRA_CORS_EXPOSE_HEADERS	Optional<List<String>>			src/main/java/io/floci/oci/config/EmulatorConfig.java:122	
-floci-oci.security.disable-cors-headers	FLOCI_OCI_SECURITY_DISABLE_CORS_HEADERS	boolean	false	false @ application.yml:90	src/main/java/io/floci/oci/config/EmulatorConfig.java:125	
-floci-oci.security.cors-allow-private-network	FLOCI_OCI_SECURITY_CORS_ALLOW_PRIVATE_NETWORK	boolean	false	false @ application.yml:91	src/main/java/io/floci/oci/config/EmulatorConfig.java:134	
-floci-oci.services.docker-network	FLOCI_OCI_SERVICES_DOCKER_NETWORK	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:217	
-floci-oci.services.identity.enabled	FLOCI_OCI_SERVICES_IDENTITY_ENABLED	boolean	true	true @ application.yml:114	src/main/java/io/floci/oci/config/EmulatorConfig.java:272	
-floci-oci.services.objectstorage.enabled	FLOCI_OCI_SERVICES_OBJECTSTORAGE_ENABLED	boolean	true	true @ application.yml:116	src/main/java/io/floci/oci/config/EmulatorConfig.java:277	
-floci-oci.services.objectstorage.lifecycle-sweep-interval-seconds	FLOCI_OCI_SERVICES_OBJECTSTORAGE_LIFECYCLE_SWEEP_INTERVAL_SECONDS	long	60	60 @ application.yml:117	src/main/java/io/floci/oci/config/EmulatorConfig.java:281	
-floci-oci.services.queue.enabled	FLOCI_OCI_SERVICES_QUEUE_ENABLED	boolean	true	true @ application.yml:119	src/main/java/io/floci/oci/config/EmulatorConfig.java:286	
-floci-oci.services.kms.enabled	FLOCI_OCI_SERVICES_KMS_ENABLED	boolean	true	true @ application.yml:146	src/main/java/io/floci/oci/config/EmulatorConfig.java:581	
-floci-oci.services.vault.enabled	FLOCI_OCI_SERVICES_VAULT_ENABLED	boolean	true	true @ application.yml:148	src/main/java/io/floci/oci/config/EmulatorConfig.java:586	
-floci-oci.services.streaming.enabled	FLOCI_OCI_SERVICES_STREAMING_ENABLED	boolean	true	true @ application.yml:150	src/main/java/io/floci/oci/config/EmulatorConfig.java:591	
-floci-oci.services.streaming.mock	FLOCI_OCI_SERVICES_STREAMING_MOCK	boolean	false	false @ application.yml:151	src/main/java/io/floci/oci/config/EmulatorConfig.java:600	
-floci-oci.services.streaming.kafka-image	FLOCI_OCI_SERVICES_STREAMING_KAFKA_IMAGE	String	redpandadata/redpanda:v24.2.7	redpandadata/redpanda:v24.2.7 @ application.yml:152	src/main/java/io/floci/oci/config/EmulatorConfig.java:604	
-floci-oci.services.streaming.kafka-base-port	FLOCI_OCI_SERVICES_STREAMING_KAFKA_BASE_PORT	int	19092	19092 @ application.yml:153	src/main/java/io/floci/oci/config/EmulatorConfig.java:608	
-floci-oci.services.streaming.kafka-max-port	FLOCI_OCI_SERVICES_STREAMING_KAFKA_MAX_PORT	int	19191	19191 @ application.yml:154	src/main/java/io/floci/oci/config/EmulatorConfig.java:612	
-floci-oci.services.streaming.ready-timeout-seconds	FLOCI_OCI_SERVICES_STREAMING_READY_TIMEOUT_SECONDS	int	60	60 @ application.yml:155	src/main/java/io/floci/oci/config/EmulatorConfig.java:616	
-floci-oci.services.functions.enabled	FLOCI_OCI_SERVICES_FUNCTIONS_ENABLED	boolean	true	true @ application.yml:161	src/main/java/io/floci/oci/config/EmulatorConfig.java:621	
-floci-oci.services.functions.mock	FLOCI_OCI_SERVICES_FUNCTIONS_MOCK	boolean	false	false @ application.yml:162	src/main/java/io/floci/oci/config/EmulatorConfig.java:629	
-floci-oci.services.functions.server-image	FLOCI_OCI_SERVICES_FUNCTIONS_SERVER_IMAGE	String	fnproject/fnserver:0.3.770	fnproject/fnserver:0.3.770 @ application.yml:163	src/main/java/io/floci/oci/config/EmulatorConfig.java:633	
-floci-oci.services.functions.server-base-port	FLOCI_OCI_SERVICES_FUNCTIONS_SERVER_BASE_PORT	int	8085	8085 @ application.yml:164	src/main/java/io/floci/oci/config/EmulatorConfig.java:636	
-floci-oci.services.functions.server-max-port	FLOCI_OCI_SERVICES_FUNCTIONS_SERVER_MAX_PORT	int	8095	8095 @ application.yml:165	src/main/java/io/floci/oci/config/EmulatorConfig.java:639	
-floci-oci.services.functions.startup-timeout-seconds	FLOCI_OCI_SERVICES_FUNCTIONS_STARTUP_TIMEOUT_SECONDS	int	120	120 @ application.yml:166	src/main/java/io/floci/oci/config/EmulatorConfig.java:642	
-floci-oci.services.oke.enabled	FLOCI_OCI_SERVICES_OKE_ENABLED	boolean	true	true @ application.yml:174	src/main/java/io/floci/oci/config/EmulatorConfig.java:647	
-floci-oci.services.oke.mock	FLOCI_OCI_SERVICES_OKE_MOCK	boolean	false	false @ application.yml:175	src/main/java/io/floci/oci/config/EmulatorConfig.java:654	
-floci-oci.services.oke.default-image	FLOCI_OCI_SERVICES_OKE_DEFAULT_IMAGE	String	rancher/k3s:v1.30.1-k3s1	rancher/k3s:v1.30.1-k3s1 @ application.yml:176	src/main/java/io/floci/oci/config/EmulatorConfig.java:657	
-floci-oci.services.oke.api-server-base-port	FLOCI_OCI_SERVICES_OKE_API_SERVER_BASE_PORT	int	6443	6443 @ application.yml:177	src/main/java/io/floci/oci/config/EmulatorConfig.java:660	
-floci-oci.services.oke.api-server-max-port	FLOCI_OCI_SERVICES_OKE_API_SERVER_MAX_PORT	int	6543	6543 @ application.yml:178	src/main/java/io/floci/oci/config/EmulatorConfig.java:663	
-floci-oci.services.oke.kubeconfig-auth	FLOCI_OCI_SERVICES_OKE_KUBECONFIG_AUTH	String	exec	exec @ application.yml:179	src/main/java/io/floci/oci/config/EmulatorConfig.java:672	
-floci-oci.services.oke.endpoint-mode	FLOCI_OCI_SERVICES_OKE_ENDPOINT_MODE	String	host	host @ application.yml:180	src/main/java/io/floci/oci/config/EmulatorConfig.java:683	
-floci-oci.services.oke.ready-timeout-seconds	FLOCI_OCI_SERVICES_OKE_READY_TIMEOUT_SECONDS	int	300	300 @ application.yml:181	src/main/java/io/floci/oci/config/EmulatorConfig.java:691	
-floci-oci.services.organizations.enabled	FLOCI_OCI_SERVICES_ORGANIZATIONS_ENABLED	boolean	true	true @ application.yml:157	src/main/java/io/floci/oci/config/EmulatorConfig.java:571	
-floci-oci.services.governancerules.enabled	FLOCI_OCI_SERVICES_GOVERNANCERULES_ENABLED	boolean	true	true @ application.yml:159	src/main/java/io/floci/oci/config/EmulatorConfig.java:576	
-floci-oci.services.psql.enabled	FLOCI_OCI_SERVICES_PSQL_ENABLED	boolean	true	true @ application.yml:198	src/main/java/io/floci/oci/config/EmulatorConfig.java:453	
-floci-oci.services.psql.mock	FLOCI_OCI_SERVICES_PSQL_MOCK	boolean	false	false @ application.yml:199	src/main/java/io/floci/oci/config/EmulatorConfig.java:460	
-floci-oci.services.psql.image	FLOCI_OCI_SERVICES_PSQL_IMAGE	String	postgres:{major}-alpine	postgres:{major}-alpine @ application.yml:200	src/main/java/io/floci/oci/config/EmulatorConfig.java:464	
-floci-oci.services.psql.base-port	FLOCI_OCI_SERVICES_PSQL_BASE_PORT	int	15432	15432 @ application.yml:201	src/main/java/io/floci/oci/config/EmulatorConfig.java:468	
-floci-oci.services.psql.max-port	FLOCI_OCI_SERVICES_PSQL_MAX_PORT	int	15531	15531 @ application.yml:202	src/main/java/io/floci/oci/config/EmulatorConfig.java:472	
-floci-oci.services.psql.ready-timeout-seconds	FLOCI_OCI_SERVICES_PSQL_READY_TIMEOUT_SECONDS	int	120	120 @ application.yml:203	src/main/java/io/floci/oci/config/EmulatorConfig.java:476	
-floci-oci.services.mysql.enabled	FLOCI_OCI_SERVICES_MYSQL_ENABLED	boolean	true	true @ application.yml:205	src/main/java/io/floci/oci/config/EmulatorConfig.java:481	
-floci-oci.services.mysql.mock	FLOCI_OCI_SERVICES_MYSQL_MOCK	boolean	false	false @ application.yml:206	src/main/java/io/floci/oci/config/EmulatorConfig.java:488	
-floci-oci.services.mysql.image	FLOCI_OCI_SERVICES_MYSQL_IMAGE	String	mysql:{version}	mysql:{version} @ application.yml:207	src/main/java/io/floci/oci/config/EmulatorConfig.java:492	
-floci-oci.services.mysql.base-port	FLOCI_OCI_SERVICES_MYSQL_BASE_PORT	int	13306	13306 @ application.yml:208	src/main/java/io/floci/oci/config/EmulatorConfig.java:496	
-floci-oci.services.mysql.max-port	FLOCI_OCI_SERVICES_MYSQL_MAX_PORT	int	13405	13405 @ application.yml:209	src/main/java/io/floci/oci/config/EmulatorConfig.java:500	
-floci-oci.services.mysql.ready-timeout-seconds	FLOCI_OCI_SERVICES_MYSQL_READY_TIMEOUT_SECONDS	int	180	180 @ application.yml:210	src/main/java/io/floci/oci/config/EmulatorConfig.java:504	
-floci-oci.services.database.enabled	FLOCI_OCI_SERVICES_DATABASE_ENABLED	boolean	true	true @ application.yml:212	src/main/java/io/floci/oci/config/EmulatorConfig.java:509	
-floci-oci.services.database.mock	FLOCI_OCI_SERVICES_DATABASE_MOCK	boolean	false	false @ application.yml:213	src/main/java/io/floci/oci/config/EmulatorConfig.java:518	
-floci-oci.services.database.image	FLOCI_OCI_SERVICES_DATABASE_IMAGE	String	container-registry.oracle.com/database/adb-free:26.11.3.1-26ai	container-registry.oracle.com/database/adb-free:26.11.3.1-26ai @ application.yml:214	src/main/java/io/floci/oci/config/EmulatorConfig.java:522	
-floci-oci.services.database.base-port	FLOCI_OCI_SERVICES_DATABASE_BASE_PORT	int	11522	11522 @ application.yml:215	src/main/java/io/floci/oci/config/EmulatorConfig.java:526	
-floci-oci.services.database.max-port	FLOCI_OCI_SERVICES_DATABASE_MAX_PORT	int	11621	11621 @ application.yml:216	src/main/java/io/floci/oci/config/EmulatorConfig.java:530	
-floci-oci.services.database.ready-timeout-seconds	FLOCI_OCI_SERVICES_DATABASE_READY_TIMEOUT_SECONDS	int	600	600 @ application.yml:217	src/main/java/io/floci/oci/config/EmulatorConfig.java:534	
-floci-oci.services.redis.enabled	FLOCI_OCI_SERVICES_REDIS_ENABLED	boolean	true	true @ application.yml:219	src/main/java/io/floci/oci/config/EmulatorConfig.java:539	
-floci-oci.services.redis.mock	FLOCI_OCI_SERVICES_REDIS_MOCK	boolean	false	false @ application.yml:220	src/main/java/io/floci/oci/config/EmulatorConfig.java:546	
-floci-oci.services.redis.valkey-image	FLOCI_OCI_SERVICES_REDIS_VALKEY_IMAGE	String	valkey/valkey:{version}-alpine	valkey/valkey:{version}-alpine @ application.yml:221	src/main/java/io/floci/oci/config/EmulatorConfig.java:550	
-floci-oci.services.redis.redis-image	FLOCI_OCI_SERVICES_REDIS_REDIS_IMAGE	String	redis:{version}-alpine	redis:{version}-alpine @ application.yml:222	src/main/java/io/floci/oci/config/EmulatorConfig.java:554	
-floci-oci.services.redis.base-port	FLOCI_OCI_SERVICES_REDIS_BASE_PORT	int	6379	6379 @ application.yml:223	src/main/java/io/floci/oci/config/EmulatorConfig.java:558	
-floci-oci.services.redis.max-port	FLOCI_OCI_SERVICES_REDIS_MAX_PORT	int	6478	6478 @ application.yml:224	src/main/java/io/floci/oci/config/EmulatorConfig.java:562	
-floci-oci.services.redis.ready-timeout-seconds	FLOCI_OCI_SERVICES_REDIS_READY_TIMEOUT_SECONDS	int	60	60 @ application.yml:225	src/main/java/io/floci/oci/config/EmulatorConfig.java:566	
-floci-oci.services.events.enabled	FLOCI_OCI_SERVICES_EVENTS_ENABLED	boolean	true	true @ application.yml:121	src/main/java/io/floci/oci/config/EmulatorConfig.java:291	
-floci-oci.services.notifications.enabled	FLOCI_OCI_SERVICES_NOTIFICATIONS_ENABLED	boolean	true	true @ application.yml:123	src/main/java/io/floci/oci/config/EmulatorConfig.java:296	
-floci-oci.services.monitoring.enabled	FLOCI_OCI_SERVICES_MONITORING_ENABLED	boolean	true	true @ application.yml:132	src/main/java/io/floci/oci/config/EmulatorConfig.java:320	
-floci-oci.services.monitoring.alarm-evaluation-interval-seconds	FLOCI_OCI_SERVICES_MONITORING_ALARM_EVALUATION_INTERVAL_SECONDS	int	60	60 @ application.yml:133	src/main/java/io/floci/oci/config/EmulatorConfig.java:324	
-floci-oci.services.logging.enabled	FLOCI_OCI_SERVICES_LOGGING_ENABLED	boolean	true	true @ application.yml:125	src/main/java/io/floci/oci/config/EmulatorConfig.java:301	
-floci-oci.services.nosql.enabled	FLOCI_OCI_SERVICES_NOSQL_ENABLED	boolean	true	true @ application.yml:127	src/main/java/io/floci/oci/config/EmulatorConfig.java:306	
-floci-oci.services.nosql.ttl-sweep-interval-seconds	FLOCI_OCI_SERVICES_NOSQL_TTL_SWEEP_INTERVAL_SECONDS	int	60	60 @ application.yml:128	src/main/java/io/floci/oci/config/EmulatorConfig.java:310	
-floci-oci.services.dns.enabled	FLOCI_OCI_SERVICES_DNS_ENABLED	boolean	true	true @ application.yml:130	src/main/java/io/floci/oci/config/EmulatorConfig.java:315	
-floci-oci.services.networking.enabled	FLOCI_OCI_SERVICES_NETWORKING_ENABLED	boolean	true	true @ application.yml:135	src/main/java/io/floci/oci/config/EmulatorConfig.java:329	
-floci-oci.services.artifacts.enabled	FLOCI_OCI_SERVICES_ARTIFACTS_ENABLED	boolean	true	true @ application.yml:168	src/main/java/io/floci/oci/config/EmulatorConfig.java:339	
-floci-oci.services.artifacts.mock	FLOCI_OCI_SERVICES_ARTIFACTS_MOCK	boolean	false	false @ application.yml:169	src/main/java/io/floci/oci/config/EmulatorConfig.java:347	
-floci-oci.services.artifacts.registry-image	FLOCI_OCI_SERVICES_ARTIFACTS_REGISTRY_IMAGE	String	registry:2	registry:2 @ application.yml:170	src/main/java/io/floci/oci/config/EmulatorConfig.java:351	
-floci-oci.services.artifacts.registry-base-port	FLOCI_OCI_SERVICES_ARTIFACTS_REGISTRY_BASE_PORT	int	5200	5200 @ application.yml:171	src/main/java/io/floci/oci/config/EmulatorConfig.java:354	
-floci-oci.services.artifacts.registry-max-port	FLOCI_OCI_SERVICES_ARTIFACTS_REGISTRY_MAX_PORT	int	5299	5299 @ application.yml:172	src/main/java/io/floci/oci/config/EmulatorConfig.java:357	
-floci-oci.services.containerinstances.enabled	FLOCI_OCI_SERVICES_CONTAINERINSTANCES_ENABLED	boolean	true	true @ application.yml:183	src/main/java/io/floci/oci/config/EmulatorConfig.java:362	
-floci-oci.services.containerinstances.mock	FLOCI_OCI_SERVICES_CONTAINERINSTANCES_MOCK	boolean	false	false @ application.yml:184	src/main/java/io/floci/oci/config/EmulatorConfig.java:369	
-floci-oci.services.containerinstances.pause-image	FLOCI_OCI_SERVICES_CONTAINERINSTANCES_PAUSE_IMAGE	String	registry.k8s.io/pause:3.10	registry.k8s.io/pause:3.10 @ application.yml:185	src/main/java/io/floci/oci/config/EmulatorConfig.java:373	
-floci-oci.services.containerinstances.helper-image	FLOCI_OCI_SERVICES_CONTAINERINSTANCES_HELPER_IMAGE	String	busybox:1.36	busybox:1.36 @ application.yml:186	src/main/java/io/floci/oci/config/EmulatorConfig.java:381	
-floci-oci.services.apigateway.enabled	FLOCI_OCI_SERVICES_APIGATEWAY_ENABLED	boolean	true	true @ application.yml:137	src/main/java/io/floci/oci/config/EmulatorConfig.java:334	
-floci-oci.services.loadbalancer.enabled	FLOCI_OCI_SERVICES_LOADBALANCER_ENABLED	boolean	true	true @ application.yml:139	src/main/java/io/floci/oci/config/EmulatorConfig.java:386	
-floci-oci.services.loadbalancer.mock	FLOCI_OCI_SERVICES_LOADBALANCER_MOCK	boolean	false	false @ application.yml:140	src/main/java/io/floci/oci/config/EmulatorConfig.java:393	
-floci-oci.services.loadbalancer.listener-base-port	FLOCI_OCI_SERVICES_LOADBALANCER_LISTENER_BASE_PORT	int	14080	14080 @ application.yml:141	src/main/java/io/floci/oci/config/EmulatorConfig.java:397	
-floci-oci.services.loadbalancer.listener-max-port	FLOCI_OCI_SERVICES_LOADBALANCER_LISTENER_MAX_PORT	int	14179	14179 @ application.yml:142	src/main/java/io/floci/oci/config/EmulatorConfig.java:401	
-floci-oci.services.loadbalancer.backend-keep-alive	FLOCI_OCI_SERVICES_LOADBALANCER_BACKEND_KEEP_ALIVE	boolean	true	true @ application.yml:143	src/main/java/io/floci/oci/config/EmulatorConfig.java:405	
-floci-oci.services.loadbalancer.backend-keep-alive-timeout-seconds	FLOCI_OCI_SERVICES_LOADBALANCER_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS	int	60	60 @ application.yml:144	src/main/java/io/floci/oci/config/EmulatorConfig.java:409	
-floci-oci.services.compute.enabled	FLOCI_OCI_SERVICES_COMPUTE_ENABLED	boolean	true	true @ application.yml:188	src/main/java/io/floci/oci/config/EmulatorConfig.java:414	
-floci-oci.services.compute.mock	FLOCI_OCI_SERVICES_COMPUTE_MOCK	boolean	false	false @ application.yml:189	src/main/java/io/floci/oci/config/EmulatorConfig.java:421	
-floci-oci.services.compute.oracle-linux-image	FLOCI_OCI_SERVICES_COMPUTE_ORACLE_LINUX_IMAGE	String	oraclelinux:{version}	oraclelinux:{version} @ application.yml:190	src/main/java/io/floci/oci/config/EmulatorConfig.java:425	
-floci-oci.services.compute.ubuntu-image	FLOCI_OCI_SERVICES_COMPUTE_UBUNTU_IMAGE	String	ubuntu:{version}	ubuntu:{version} @ application.yml:191	src/main/java/io/floci/oci/config/EmulatorConfig.java:429	
-floci-oci.services.compute.ssh-base-port	FLOCI_OCI_SERVICES_COMPUTE_SSH_BASE_PORT	int	12200	12200 @ application.yml:192	src/main/java/io/floci/oci/config/EmulatorConfig.java:433	
-floci-oci.services.compute.ssh-max-port	FLOCI_OCI_SERVICES_COMPUTE_SSH_MAX_PORT	int	12299	12299 @ application.yml:193	src/main/java/io/floci/oci/config/EmulatorConfig.java:436	
-floci-oci.services.compute.metadata-proxy	FLOCI_OCI_SERVICES_COMPUTE_METADATA_PROXY	boolean	true	true @ application.yml:194	src/main/java/io/floci/oci/config/EmulatorConfig.java:440	
-floci-oci.services.compute.user-data-timeout-seconds	FLOCI_OCI_SERVICES_COMPUTE_USER_DATA_TIMEOUT_SECONDS	int	600	600 @ application.yml:195	src/main/java/io/floci/oci/config/EmulatorConfig.java:444	
-floci-oci.services.compute.terminated-retention-seconds	FLOCI_OCI_SERVICES_COMPUTE_TERMINATED_RETENTION_SECONDS	long	3600	3600 @ application.yml:196	src/main/java/io/floci/oci/config/EmulatorConfig.java:448	
-floci-oci.docker.log-max-size	FLOCI_OCI_DOCKER_LOG_MAX_SIZE	String	10m	10m @ application.yml:97	src/main/java/io/floci/oci/config/EmulatorConfig.java:745	
-floci-oci.docker.log-max-file	FLOCI_OCI_DOCKER_LOG_MAX_FILE	String	3	3 @ application.yml:98	src/main/java/io/floci/oci/config/EmulatorConfig.java:749	
-floci-oci.docker.docker-host	FLOCI_OCI_DOCKER_DOCKER_HOST	String	unix:///var/run/docker.sock	unix:///var/run/docker.sock @ application.yml:99	src/main/java/io/floci/oci/config/EmulatorConfig.java:753	
-floci-oci.docker.endpoint-mode	FLOCI_OCI_DOCKER_ENDPOINT_MODE	DockerEndpointMode	auto	auto @ application.yml:103	src/main/java/io/floci/oci/config/EmulatorConfig.java:765	
-floci-oci.docker.host-override	FLOCI_OCI_DOCKER_HOST_OVERRIDE	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:772	
-floci-oci.docker.resource-namespace	FLOCI_OCI_DOCKER_RESOURCE_NAMESPACE	Optional<String>		 @ application.yml:104	src/main/java/io/floci/oci/config/EmulatorConfig.java:778	
-floci-oci.docker.image-registry-base	FLOCI_OCI_DOCKER_IMAGE_REGISTRY_BASE	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:783	
-floci-oci.docker.image-pull-timeout-seconds	FLOCI_OCI_DOCKER_IMAGE_PULL_TIMEOUT_SECONDS	int	300	300 @ application.yml:107	src/main/java/io/floci/oci/config/EmulatorConfig.java:790	
-floci-oci.docker.docker-config-path	FLOCI_OCI_DOCKER_DOCKER_CONFIG_PATH	Optional<String>		 @ application.yml:105	src/main/java/io/floci/oci/config/EmulatorConfig.java:795	
-floci-oci.docker.registry-credentials[*].server	FLOCI_OCI_DOCKER_REGISTRY_CREDENTIALS_*__SERVER	String			src/main/java/io/floci/oci/config/EmulatorConfig.java:805	group-default="",list-group
-floci-oci.docker.registry-credentials[*].username	FLOCI_OCI_DOCKER_REGISTRY_CREDENTIALS_*__USERNAME	String			src/main/java/io/floci/oci/config/EmulatorConfig.java:807	group-default="",list-group
-floci-oci.docker.registry-credentials[*].password	FLOCI_OCI_DOCKER_REGISTRY_CREDENTIALS_*__PASSWORD	String			src/main/java/io/floci/oci/config/EmulatorConfig.java:809	group-default="",list-group
-floci-oci.init-hooks.shell-executable	FLOCI_OCI_INIT_HOOKS_SHELL_EXECUTABLE	String	/bin/sh	/bin/sh @ application.yml:109	src/main/java/io/floci/oci/config/EmulatorConfig.java:697	
-floci-oci.init-hooks.shutdown-grace-period-seconds	FLOCI_OCI_INIT_HOOKS_SHUTDOWN_GRACE_PERIOD_SECONDS	long	2	2 @ application.yml:110	src/main/java/io/floci/oci/config/EmulatorConfig.java:700	
-floci-oci.init-hooks.timeout-seconds	FLOCI_OCI_INIT_HOOKS_TIMEOUT_SECONDS	long	30	30 @ application.yml:111	src/main/java/io/floci/oci/config/EmulatorConfig.java:703	
-floci-oci.tls.enabled	FLOCI_OCI_TLS_ENABLED	boolean	false	false @ application.yml:93	src/main/java/io/floci/oci/config/EmulatorConfig.java:713	
-floci-oci.tls.cert-path	FLOCI_OCI_TLS_CERT_PATH	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:716	
-floci-oci.tls.key-path	FLOCI_OCI_TLS_KEY_PATH	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:719	
-floci-oci.tls.self-signed	FLOCI_OCI_TLS_SELF_SIGNED	boolean	true	true @ application.yml:94	src/main/java/io/floci/oci/config/EmulatorConfig.java:727	
-floci-oci.tls.https-port	FLOCI_OCI_TLS_HTTPS_PORT	int	443	443 @ application.yml:95	src/main/java/io/floci/oci/config/EmulatorConfig.java:735	
+floci-oci.port	FLOCI_OCI_PORT	int	4599	4599 @ application.yml:47	src/main/java/io/floci/oci/config/EmulatorConfig.java:25	
+floci-oci.hostname	FLOCI_OCI_HOSTNAME	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:39	
+floci-oci.base-url	FLOCI_OCI_BASE_URL	String	http://localhost:4599	http://localhost:4599 @ application.yml:49	src/main/java/io/floci/oci/config/EmulatorConfig.java:29	
+floci-oci.storage.mode	FLOCI_OCI_STORAGE_MODE	String	memory	memory @ application.yml:58	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:14	
+floci-oci.storage.persistent-path	FLOCI_OCI_STORAGE_PERSISTENT_PATH	String	./data	./data @ application.yml:59	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:18	
+floci-oci.storage.host-persistent-path	FLOCI_OCI_STORAGE_HOST_PERSISTENT_PATH	String	${floci-oci.storage.persistent-path}	./data @ application.yml:60	src/main/java/io/floci/oci/config/EmulatorConfig.java:135	
+floci-oci.storage.prune-volumes-on-delete	FLOCI_OCI_STORAGE_PRUNE_VOLUMES_ON_DELETE	boolean	false	false @ application.yml:61	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:28	
+floci-oci.storage.wal.compaction-interval-ms	FLOCI_OCI_STORAGE_WAL_COMPACTION_INTERVAL_MS	long	30000	30000 @ application.yml:63	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:40	
+floci-oci.storage.hybrid.flush-interval	FLOCI_OCI_STORAGE_HYBRID_FLUSH_INTERVAL	Duration	PT5S		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:51	@WithConverter
+floci-oci.storage.services.*.mode	FLOCI_OCI_STORAGE_SERVICES_*_MODE	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:146	map-group
+floci-oci.storage.services.*.flush-interval	FLOCI_OCI_STORAGE_SERVICES_*_FLUSH_INTERVAL	Duration	PT5S		src/main/java/io/floci/oci/config/EmulatorConfig.java:151	map-group,@WithConverter
+floci-oci.dns.extra-suffixes	FLOCI_OCI_DNS_EXTRA_SUFFIXES	Optional<List<String>>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDnsConfig.java:12	
+floci-oci.dns.container-fallback-enabled	FLOCI_OCI_DNS_CONTAINER_FALLBACK_ENABLED	boolean	true	true @ application.yml:72	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDnsConfig.java:16	
+floci-oci.dns.container-fallback-servers	FLOCI_OCI_DNS_CONTAINER_FALLBACK_SERVERS	List<String>	8.8.8.8,8.8.4.4	8.8.8.8,8.8.4.4 @ application.yml:74	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDnsConfig.java:20	
+floci-oci.dns.host-port	FLOCI_OCI_DNS_HOST_PORT	OptionalInt			src/main/java/io/floci/oci/config/EmulatorConfig.java:107	
+floci-oci.tls.enabled	FLOCI_OCI_TLS_ENABLED	boolean	false	false @ application.yml:96	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:12	
+floci-oci.tls.cert-path	FLOCI_OCI_TLS_CERT_PATH	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:15	
+floci-oci.tls.key-path	FLOCI_OCI_TLS_KEY_PATH	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:18	
+floci-oci.tls.self-signed	FLOCI_OCI_TLS_SELF_SIGNED	boolean	true	true @ application.yml:97	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:22	
+floci-oci.tls.https-port	FLOCI_OCI_TLS_HTTPS_PORT	int	443	443 @ application.yml:98	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:26	
+floci-oci.docker.docker-host	FLOCI_OCI_DOCKER_DOCKER_HOST	String	unix:///var/run/docker.sock	unix:///var/run/docker.sock @ application.yml:102	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:15	
+floci-oci.docker.docker-config-path	FLOCI_OCI_DOCKER_DOCKER_CONFIG_PATH	Optional<String>		 @ application.yml:108	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:18	
+floci-oci.docker.log-max-size	FLOCI_OCI_DOCKER_LOG_MAX_SIZE	String	10m	10m @ application.yml:100	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:22	
+floci-oci.docker.log-max-file	FLOCI_OCI_DOCKER_LOG_MAX_FILE	String	3	3 @ application.yml:101	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:26	
+floci-oci.docker.resource-namespace	FLOCI_OCI_DOCKER_RESOURCE_NAMESPACE	Optional<String>		 @ application.yml:107	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:29	
+floci-oci.docker.host-override	FLOCI_OCI_DOCKER_HOST_OVERRIDE	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:36	
+floci-oci.docker.network	FLOCI_OCI_DOCKER_NETWORK	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:42	
+floci-oci.docker.api-timeout	FLOCI_OCI_DOCKER_API_TIMEOUT	Duration	PT5M		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:50	@WithConverter
+floci-oci.docker.endpoint-mode	FLOCI_OCI_DOCKER_ENDPOINT_MODE	DockerEndpointMode	auto	auto @ application.yml:106	src/main/java/io/floci/oci/config/EmulatorConfig.java:701	
+floci-oci.docker.image-registry-base	FLOCI_OCI_DOCKER_IMAGE_REGISTRY_BASE	Optional<String>			src/main/java/io/floci/oci/config/EmulatorConfig.java:706	
+floci-oci.docker.image-pull-timeout-seconds	FLOCI_OCI_DOCKER_IMAGE_PULL_TIMEOUT_SECONDS	int	300	300 @ application.yml:110	src/main/java/io/floci/oci/config/EmulatorConfig.java:713	
+floci-oci.docker.registry-credentials[*].server	FLOCI_OCI_DOCKER_REGISTRY_CREDENTIALS_*__SERVER	String			src/main/java/io/floci/oci/config/EmulatorConfig.java:723	group-default="",list-group
+floci-oci.docker.registry-credentials[*].username	FLOCI_OCI_DOCKER_REGISTRY_CREDENTIALS_*__USERNAME	String			src/main/java/io/floci/oci/config/EmulatorConfig.java:725	group-default="",list-group
+floci-oci.docker.registry-credentials[*].password	FLOCI_OCI_DOCKER_REGISTRY_CREDENTIALS_*__PASSWORD	String			src/main/java/io/floci/oci/config/EmulatorConfig.java:727	group-default="",list-group
+floci-oci.init-hooks.dir	FLOCI_OCI_INIT_HOOKS_DIR	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:14	
+floci-oci.init-hooks.shell-executable	FLOCI_OCI_INIT_HOOKS_SHELL_EXECUTABLE	String	/bin/sh	/bin/sh @ application.yml:112	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:18	
+floci-oci.init-hooks.timeout-seconds	FLOCI_OCI_INIT_HOOKS_TIMEOUT_SECONDS	long	30	30 @ application.yml:114	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:22	
+floci-oci.init-hooks.shutdown-grace-period-seconds	FLOCI_OCI_INIT_HOOKS_SHUTDOWN_GRACE_PERIOD_SECONDS	long	2	2 @ application.yml:113	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:26	
+floci-oci.jackson.max-string-length	FLOCI_OCI_JACKSON_MAX_STRING_LENGTH	int	100000000		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreJacksonConfig.java:14	
+floci-oci.default-region	FLOCI_OCI_DEFAULT_REGION	String	us-ashburn-1	us-ashburn-1 @ application.yml:52	src/main/java/io/floci/oci/config/EmulatorConfig.java:57	
+floci-oci.default-realm	FLOCI_OCI_DEFAULT_REALM	String	oc1	oc1 @ application.yml:53	src/main/java/io/floci/oci/config/EmulatorConfig.java:61	
+floci-oci.default-tenancy-id	FLOCI_OCI_DEFAULT_TENANCY_ID	String	ocid1.tenancy.oc1..flocilocaltenancy0000000000000000000000000000000000000000	ocid1.tenancy.oc1..flocilocaltenancy0000000000000000000000000000000000000000 @ application.yml:54	src/main/java/io/floci/oci/config/EmulatorConfig.java:65	
+floci-oci.default-namespace	FLOCI_OCI_DEFAULT_NAMESPACE	String	floci-local	floci-local @ application.yml:55	src/main/java/io/floci/oci/config/EmulatorConfig.java:73	
+floci-oci.max-request-size	FLOCI_OCI_MAX_REQUEST_SIZE	int	2048	2048 @ application.yml:48	src/main/java/io/floci/oci/config/EmulatorConfig.java:76	
+floci-oci.auth.require-signature	FLOCI_OCI_AUTH_REQUIRE_SIGNATURE	boolean	false	false @ application.yml:80	src/main/java/io/floci/oci/config/EmulatorConfig.java:161	
+floci-oci.auth.signature-verification	FLOCI_OCI_AUTH_SIGNATURE_VERIFICATION	SignatureVerificationMode	off	off @ application.yml:86	src/main/java/io/floci/oci/config/EmulatorConfig.java:171	
+floci-oci.auth.trusted-public-keys	FLOCI_OCI_AUTH_TRUSTED_PUBLIC_KEYS	Optional<List<String>>			src/main/java/io/floci/oci/config/EmulatorConfig.java:178	
+floci-oci.auth.policy-enforcement	FLOCI_OCI_AUTH_POLICY_ENFORCEMENT	boolean	false	false @ application.yml:91	src/main/java/io/floci/oci/config/EmulatorConfig.java:187	
+floci-oci.security.extra-cors-allowed-origins	FLOCI_OCI_SECURITY_EXTRA_CORS_ALLOWED_ORIGINS	Optional<List<String>>			src/main/java/io/floci/oci/config/EmulatorConfig.java:111	
+floci-oci.security.extra-cors-allowed-headers	FLOCI_OCI_SECURITY_EXTRA_CORS_ALLOWED_HEADERS	Optional<List<String>>			src/main/java/io/floci/oci/config/EmulatorConfig.java:113	
+floci-oci.security.extra-cors-expose-headers	FLOCI_OCI_SECURITY_EXTRA_CORS_EXPOSE_HEADERS	Optional<List<String>>			src/main/java/io/floci/oci/config/EmulatorConfig.java:115	
+floci-oci.security.disable-cors-headers	FLOCI_OCI_SECURITY_DISABLE_CORS_HEADERS	boolean	false	false @ application.yml:93	src/main/java/io/floci/oci/config/EmulatorConfig.java:118	
+floci-oci.security.cors-allow-private-network	FLOCI_OCI_SECURITY_CORS_ALLOW_PRIVATE_NETWORK	boolean	false	false @ application.yml:94	src/main/java/io/floci/oci/config/EmulatorConfig.java:127	
+floci-oci.services.identity.enabled	FLOCI_OCI_SERVICES_IDENTITY_ENABLED	boolean	true	true @ application.yml:117	src/main/java/io/floci/oci/config/EmulatorConfig.java:246	
+floci-oci.services.objectstorage.enabled	FLOCI_OCI_SERVICES_OBJECTSTORAGE_ENABLED	boolean	true	true @ application.yml:119	src/main/java/io/floci/oci/config/EmulatorConfig.java:251	
+floci-oci.services.objectstorage.lifecycle-sweep-interval-seconds	FLOCI_OCI_SERVICES_OBJECTSTORAGE_LIFECYCLE_SWEEP_INTERVAL_SECONDS	long	60	60 @ application.yml:120	src/main/java/io/floci/oci/config/EmulatorConfig.java:255	
+floci-oci.services.queue.enabled	FLOCI_OCI_SERVICES_QUEUE_ENABLED	boolean	true	true @ application.yml:122	src/main/java/io/floci/oci/config/EmulatorConfig.java:260	
+floci-oci.services.kms.enabled	FLOCI_OCI_SERVICES_KMS_ENABLED	boolean	true	true @ application.yml:149	src/main/java/io/floci/oci/config/EmulatorConfig.java:560	
+floci-oci.services.vault.enabled	FLOCI_OCI_SERVICES_VAULT_ENABLED	boolean	true	true @ application.yml:151	src/main/java/io/floci/oci/config/EmulatorConfig.java:565	
+floci-oci.services.streaming.enabled	FLOCI_OCI_SERVICES_STREAMING_ENABLED	boolean	true	true @ application.yml:153	src/main/java/io/floci/oci/config/EmulatorConfig.java:570	
+floci-oci.services.streaming.mock	FLOCI_OCI_SERVICES_STREAMING_MOCK	boolean	false	false @ application.yml:154	src/main/java/io/floci/oci/config/EmulatorConfig.java:579	
+floci-oci.services.streaming.kafka-image	FLOCI_OCI_SERVICES_STREAMING_KAFKA_IMAGE	String	redpandadata/redpanda:v24.2.7	redpandadata/redpanda:v24.2.7 @ application.yml:155	src/main/java/io/floci/oci/config/EmulatorConfig.java:583	
+floci-oci.services.streaming.kafka-base-port	FLOCI_OCI_SERVICES_STREAMING_KAFKA_BASE_PORT	int	19092	19092 @ application.yml:156	src/main/java/io/floci/oci/config/EmulatorConfig.java:587	
+floci-oci.services.streaming.kafka-max-port	FLOCI_OCI_SERVICES_STREAMING_KAFKA_MAX_PORT	int	19191	19191 @ application.yml:157	src/main/java/io/floci/oci/config/EmulatorConfig.java:591	
+floci-oci.services.streaming.ready-timeout-seconds	FLOCI_OCI_SERVICES_STREAMING_READY_TIMEOUT_SECONDS	int	60	60 @ application.yml:158	src/main/java/io/floci/oci/config/EmulatorConfig.java:595	
+floci-oci.services.functions.enabled	FLOCI_OCI_SERVICES_FUNCTIONS_ENABLED	boolean	true	true @ application.yml:164	src/main/java/io/floci/oci/config/EmulatorConfig.java:600	
+floci-oci.services.functions.mock	FLOCI_OCI_SERVICES_FUNCTIONS_MOCK	boolean	false	false @ application.yml:165	src/main/java/io/floci/oci/config/EmulatorConfig.java:608	
+floci-oci.services.functions.server-image	FLOCI_OCI_SERVICES_FUNCTIONS_SERVER_IMAGE	String	fnproject/fnserver:0.3.770	fnproject/fnserver:0.3.770 @ application.yml:166	src/main/java/io/floci/oci/config/EmulatorConfig.java:612	
+floci-oci.services.functions.server-base-port	FLOCI_OCI_SERVICES_FUNCTIONS_SERVER_BASE_PORT	int	8085	8085 @ application.yml:167	src/main/java/io/floci/oci/config/EmulatorConfig.java:615	
+floci-oci.services.functions.server-max-port	FLOCI_OCI_SERVICES_FUNCTIONS_SERVER_MAX_PORT	int	8095	8095 @ application.yml:168	src/main/java/io/floci/oci/config/EmulatorConfig.java:618	
+floci-oci.services.functions.startup-timeout-seconds	FLOCI_OCI_SERVICES_FUNCTIONS_STARTUP_TIMEOUT_SECONDS	int	120	120 @ application.yml:169	src/main/java/io/floci/oci/config/EmulatorConfig.java:621	
+floci-oci.services.oke.enabled	FLOCI_OCI_SERVICES_OKE_ENABLED	boolean	true	true @ application.yml:177	src/main/java/io/floci/oci/config/EmulatorConfig.java:626	
+floci-oci.services.oke.mock	FLOCI_OCI_SERVICES_OKE_MOCK	boolean	false	false @ application.yml:178	src/main/java/io/floci/oci/config/EmulatorConfig.java:633	
+floci-oci.services.oke.default-image	FLOCI_OCI_SERVICES_OKE_DEFAULT_IMAGE	String	rancher/k3s:v1.30.1-k3s1	rancher/k3s:v1.30.1-k3s1 @ application.yml:179	src/main/java/io/floci/oci/config/EmulatorConfig.java:636	
+floci-oci.services.oke.api-server-base-port	FLOCI_OCI_SERVICES_OKE_API_SERVER_BASE_PORT	int	6443	6443 @ application.yml:180	src/main/java/io/floci/oci/config/EmulatorConfig.java:639	
+floci-oci.services.oke.api-server-max-port	FLOCI_OCI_SERVICES_OKE_API_SERVER_MAX_PORT	int	6543	6543 @ application.yml:181	src/main/java/io/floci/oci/config/EmulatorConfig.java:642	
+floci-oci.services.oke.kubeconfig-auth	FLOCI_OCI_SERVICES_OKE_KUBECONFIG_AUTH	String	exec	exec @ application.yml:182	src/main/java/io/floci/oci/config/EmulatorConfig.java:651	
+floci-oci.services.oke.endpoint-mode	FLOCI_OCI_SERVICES_OKE_ENDPOINT_MODE	String	host	host @ application.yml:183	src/main/java/io/floci/oci/config/EmulatorConfig.java:662	
+floci-oci.services.oke.ready-timeout-seconds	FLOCI_OCI_SERVICES_OKE_READY_TIMEOUT_SECONDS	int	300	300 @ application.yml:184	src/main/java/io/floci/oci/config/EmulatorConfig.java:670	
+floci-oci.services.organizations.enabled	FLOCI_OCI_SERVICES_ORGANIZATIONS_ENABLED	boolean	true	true @ application.yml:160	src/main/java/io/floci/oci/config/EmulatorConfig.java:550	
+floci-oci.services.governancerules.enabled	FLOCI_OCI_SERVICES_GOVERNANCERULES_ENABLED	boolean	true	true @ application.yml:162	src/main/java/io/floci/oci/config/EmulatorConfig.java:555	
+floci-oci.services.psql.enabled	FLOCI_OCI_SERVICES_PSQL_ENABLED	boolean	true	true @ application.yml:201	src/main/java/io/floci/oci/config/EmulatorConfig.java:427	
+floci-oci.services.psql.mock	FLOCI_OCI_SERVICES_PSQL_MOCK	boolean	false	false @ application.yml:202	src/main/java/io/floci/oci/config/EmulatorConfig.java:434	
+floci-oci.services.psql.image	FLOCI_OCI_SERVICES_PSQL_IMAGE	String	postgres:{major}-alpine	postgres:{major}-alpine @ application.yml:203	src/main/java/io/floci/oci/config/EmulatorConfig.java:438	
+floci-oci.services.psql.base-port	FLOCI_OCI_SERVICES_PSQL_BASE_PORT	int	15432	15432 @ application.yml:204	src/main/java/io/floci/oci/config/EmulatorConfig.java:442	
+floci-oci.services.psql.max-port	FLOCI_OCI_SERVICES_PSQL_MAX_PORT	int	15531	15531 @ application.yml:205	src/main/java/io/floci/oci/config/EmulatorConfig.java:446	
+floci-oci.services.psql.ready-timeout-seconds	FLOCI_OCI_SERVICES_PSQL_READY_TIMEOUT_SECONDS	int	120	120 @ application.yml:206	src/main/java/io/floci/oci/config/EmulatorConfig.java:450	
+floci-oci.services.mysql.enabled	FLOCI_OCI_SERVICES_MYSQL_ENABLED	boolean	true	true @ application.yml:208	src/main/java/io/floci/oci/config/EmulatorConfig.java:455	
+floci-oci.services.mysql.mock	FLOCI_OCI_SERVICES_MYSQL_MOCK	boolean	false	false @ application.yml:209	src/main/java/io/floci/oci/config/EmulatorConfig.java:462	
+floci-oci.services.mysql.image	FLOCI_OCI_SERVICES_MYSQL_IMAGE	String	mysql:{version}	mysql:{version} @ application.yml:210	src/main/java/io/floci/oci/config/EmulatorConfig.java:466	
+floci-oci.services.mysql.base-port	FLOCI_OCI_SERVICES_MYSQL_BASE_PORT	int	13306	13306 @ application.yml:211	src/main/java/io/floci/oci/config/EmulatorConfig.java:470	
+floci-oci.services.mysql.max-port	FLOCI_OCI_SERVICES_MYSQL_MAX_PORT	int	13405	13405 @ application.yml:212	src/main/java/io/floci/oci/config/EmulatorConfig.java:474	
+floci-oci.services.mysql.ready-timeout-seconds	FLOCI_OCI_SERVICES_MYSQL_READY_TIMEOUT_SECONDS	int	180	180 @ application.yml:213	src/main/java/io/floci/oci/config/EmulatorConfig.java:478	
+floci-oci.services.database.enabled	FLOCI_OCI_SERVICES_DATABASE_ENABLED	boolean	true	true @ application.yml:215	src/main/java/io/floci/oci/config/EmulatorConfig.java:483	
+floci-oci.services.database.mock	FLOCI_OCI_SERVICES_DATABASE_MOCK	boolean	false	false @ application.yml:216	src/main/java/io/floci/oci/config/EmulatorConfig.java:492	
+floci-oci.services.database.image	FLOCI_OCI_SERVICES_DATABASE_IMAGE	String	container-registry.oracle.com/database/adb-free:26.11.3.1-26ai	container-registry.oracle.com/database/adb-free:26.11.3.1-26ai @ application.yml:217	src/main/java/io/floci/oci/config/EmulatorConfig.java:496	
+floci-oci.services.database.base-port	FLOCI_OCI_SERVICES_DATABASE_BASE_PORT	int	11522	11522 @ application.yml:218	src/main/java/io/floci/oci/config/EmulatorConfig.java:500	
+floci-oci.services.database.max-port	FLOCI_OCI_SERVICES_DATABASE_MAX_PORT	int	11621	11621 @ application.yml:219	src/main/java/io/floci/oci/config/EmulatorConfig.java:504	
+floci-oci.services.database.ready-timeout-seconds	FLOCI_OCI_SERVICES_DATABASE_READY_TIMEOUT_SECONDS	int	600	600 @ application.yml:220	src/main/java/io/floci/oci/config/EmulatorConfig.java:508	
+floci-oci.services.redis.enabled	FLOCI_OCI_SERVICES_REDIS_ENABLED	boolean	true	true @ application.yml:222	src/main/java/io/floci/oci/config/EmulatorConfig.java:518	
+floci-oci.services.redis.mock	FLOCI_OCI_SERVICES_REDIS_MOCK	boolean	false	false @ application.yml:223	src/main/java/io/floci/oci/config/EmulatorConfig.java:525	
+floci-oci.services.redis.valkey-image	FLOCI_OCI_SERVICES_REDIS_VALKEY_IMAGE	String	valkey/valkey:{version}-alpine	valkey/valkey:{version}-alpine @ application.yml:224	src/main/java/io/floci/oci/config/EmulatorConfig.java:529	
+floci-oci.services.redis.redis-image	FLOCI_OCI_SERVICES_REDIS_REDIS_IMAGE	String	redis:{version}-alpine	redis:{version}-alpine @ application.yml:225	src/main/java/io/floci/oci/config/EmulatorConfig.java:533	
+floci-oci.services.redis.base-port	FLOCI_OCI_SERVICES_REDIS_BASE_PORT	int	6379	6379 @ application.yml:226	src/main/java/io/floci/oci/config/EmulatorConfig.java:537	
+floci-oci.services.redis.max-port	FLOCI_OCI_SERVICES_REDIS_MAX_PORT	int	6478	6478 @ application.yml:227	src/main/java/io/floci/oci/config/EmulatorConfig.java:541	
+floci-oci.services.redis.ready-timeout-seconds	FLOCI_OCI_SERVICES_REDIS_READY_TIMEOUT_SECONDS	int	60	60 @ application.yml:228	src/main/java/io/floci/oci/config/EmulatorConfig.java:545	
+floci-oci.services.recovery.enabled	FLOCI_OCI_SERVICES_RECOVERY_ENABLED	boolean	true	true @ application.yml:230	src/main/java/io/floci/oci/config/EmulatorConfig.java:513	
+floci-oci.services.events.enabled	FLOCI_OCI_SERVICES_EVENTS_ENABLED	boolean	true	true @ application.yml:124	src/main/java/io/floci/oci/config/EmulatorConfig.java:265	
+floci-oci.services.notifications.enabled	FLOCI_OCI_SERVICES_NOTIFICATIONS_ENABLED	boolean	true	true @ application.yml:126	src/main/java/io/floci/oci/config/EmulatorConfig.java:270	
+floci-oci.services.monitoring.enabled	FLOCI_OCI_SERVICES_MONITORING_ENABLED	boolean	true	true @ application.yml:135	src/main/java/io/floci/oci/config/EmulatorConfig.java:294	
+floci-oci.services.monitoring.alarm-evaluation-interval-seconds	FLOCI_OCI_SERVICES_MONITORING_ALARM_EVALUATION_INTERVAL_SECONDS	int	60	60 @ application.yml:136	src/main/java/io/floci/oci/config/EmulatorConfig.java:298	
+floci-oci.services.logging.enabled	FLOCI_OCI_SERVICES_LOGGING_ENABLED	boolean	true	true @ application.yml:128	src/main/java/io/floci/oci/config/EmulatorConfig.java:275	
+floci-oci.services.nosql.enabled	FLOCI_OCI_SERVICES_NOSQL_ENABLED	boolean	true	true @ application.yml:130	src/main/java/io/floci/oci/config/EmulatorConfig.java:280	
+floci-oci.services.nosql.ttl-sweep-interval-seconds	FLOCI_OCI_SERVICES_NOSQL_TTL_SWEEP_INTERVAL_SECONDS	int	60	60 @ application.yml:131	src/main/java/io/floci/oci/config/EmulatorConfig.java:284	
+floci-oci.services.dns.enabled	FLOCI_OCI_SERVICES_DNS_ENABLED	boolean	true	true @ application.yml:133	src/main/java/io/floci/oci/config/EmulatorConfig.java:289	
+floci-oci.services.networking.enabled	FLOCI_OCI_SERVICES_NETWORKING_ENABLED	boolean	true	true @ application.yml:138	src/main/java/io/floci/oci/config/EmulatorConfig.java:303	
+floci-oci.services.artifacts.enabled	FLOCI_OCI_SERVICES_ARTIFACTS_ENABLED	boolean	true	true @ application.yml:171	src/main/java/io/floci/oci/config/EmulatorConfig.java:313	
+floci-oci.services.artifacts.mock	FLOCI_OCI_SERVICES_ARTIFACTS_MOCK	boolean	false	false @ application.yml:172	src/main/java/io/floci/oci/config/EmulatorConfig.java:321	
+floci-oci.services.artifacts.registry-image	FLOCI_OCI_SERVICES_ARTIFACTS_REGISTRY_IMAGE	String	registry:2	registry:2 @ application.yml:173	src/main/java/io/floci/oci/config/EmulatorConfig.java:325	
+floci-oci.services.artifacts.registry-base-port	FLOCI_OCI_SERVICES_ARTIFACTS_REGISTRY_BASE_PORT	int	5200	5200 @ application.yml:174	src/main/java/io/floci/oci/config/EmulatorConfig.java:328	
+floci-oci.services.artifacts.registry-max-port	FLOCI_OCI_SERVICES_ARTIFACTS_REGISTRY_MAX_PORT	int	5299	5299 @ application.yml:175	src/main/java/io/floci/oci/config/EmulatorConfig.java:331	
+floci-oci.services.containerinstances.enabled	FLOCI_OCI_SERVICES_CONTAINERINSTANCES_ENABLED	boolean	true	true @ application.yml:186	src/main/java/io/floci/oci/config/EmulatorConfig.java:336	
+floci-oci.services.containerinstances.mock	FLOCI_OCI_SERVICES_CONTAINERINSTANCES_MOCK	boolean	false	false @ application.yml:187	src/main/java/io/floci/oci/config/EmulatorConfig.java:343	
+floci-oci.services.containerinstances.pause-image	FLOCI_OCI_SERVICES_CONTAINERINSTANCES_PAUSE_IMAGE	String	registry.k8s.io/pause:3.10	registry.k8s.io/pause:3.10 @ application.yml:188	src/main/java/io/floci/oci/config/EmulatorConfig.java:347	
+floci-oci.services.containerinstances.helper-image	FLOCI_OCI_SERVICES_CONTAINERINSTANCES_HELPER_IMAGE	String	busybox:1.36	busybox:1.36 @ application.yml:189	src/main/java/io/floci/oci/config/EmulatorConfig.java:355	
+floci-oci.services.apigateway.enabled	FLOCI_OCI_SERVICES_APIGATEWAY_ENABLED	boolean	true	true @ application.yml:140	src/main/java/io/floci/oci/config/EmulatorConfig.java:308	
+floci-oci.services.loadbalancer.enabled	FLOCI_OCI_SERVICES_LOADBALANCER_ENABLED	boolean	true	true @ application.yml:142	src/main/java/io/floci/oci/config/EmulatorConfig.java:360	
+floci-oci.services.loadbalancer.mock	FLOCI_OCI_SERVICES_LOADBALANCER_MOCK	boolean	false	false @ application.yml:143	src/main/java/io/floci/oci/config/EmulatorConfig.java:367	
+floci-oci.services.loadbalancer.listener-base-port	FLOCI_OCI_SERVICES_LOADBALANCER_LISTENER_BASE_PORT	int	14080	14080 @ application.yml:144	src/main/java/io/floci/oci/config/EmulatorConfig.java:371	
+floci-oci.services.loadbalancer.listener-max-port	FLOCI_OCI_SERVICES_LOADBALANCER_LISTENER_MAX_PORT	int	14179	14179 @ application.yml:145	src/main/java/io/floci/oci/config/EmulatorConfig.java:375	
+floci-oci.services.loadbalancer.backend-keep-alive	FLOCI_OCI_SERVICES_LOADBALANCER_BACKEND_KEEP_ALIVE	boolean	true	true @ application.yml:146	src/main/java/io/floci/oci/config/EmulatorConfig.java:379	
+floci-oci.services.loadbalancer.backend-keep-alive-timeout-seconds	FLOCI_OCI_SERVICES_LOADBALANCER_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS	int	60	60 @ application.yml:147	src/main/java/io/floci/oci/config/EmulatorConfig.java:383	
+floci-oci.services.compute.enabled	FLOCI_OCI_SERVICES_COMPUTE_ENABLED	boolean	true	true @ application.yml:191	src/main/java/io/floci/oci/config/EmulatorConfig.java:388	
+floci-oci.services.compute.mock	FLOCI_OCI_SERVICES_COMPUTE_MOCK	boolean	false	false @ application.yml:192	src/main/java/io/floci/oci/config/EmulatorConfig.java:395	
+floci-oci.services.compute.oracle-linux-image	FLOCI_OCI_SERVICES_COMPUTE_ORACLE_LINUX_IMAGE	String	oraclelinux:{version}	oraclelinux:{version} @ application.yml:193	src/main/java/io/floci/oci/config/EmulatorConfig.java:399	
+floci-oci.services.compute.ubuntu-image	FLOCI_OCI_SERVICES_COMPUTE_UBUNTU_IMAGE	String	ubuntu:{version}	ubuntu:{version} @ application.yml:194	src/main/java/io/floci/oci/config/EmulatorConfig.java:403	
+floci-oci.services.compute.ssh-base-port	FLOCI_OCI_SERVICES_COMPUTE_SSH_BASE_PORT	int	12200	12200 @ application.yml:195	src/main/java/io/floci/oci/config/EmulatorConfig.java:407	
+floci-oci.services.compute.ssh-max-port	FLOCI_OCI_SERVICES_COMPUTE_SSH_MAX_PORT	int	12299	12299 @ application.yml:196	src/main/java/io/floci/oci/config/EmulatorConfig.java:410	
+floci-oci.services.compute.metadata-proxy	FLOCI_OCI_SERVICES_COMPUTE_METADATA_PROXY	boolean	true	true @ application.yml:197	src/main/java/io/floci/oci/config/EmulatorConfig.java:414	
+floci-oci.services.compute.user-data-timeout-seconds	FLOCI_OCI_SERVICES_COMPUTE_USER_DATA_TIMEOUT_SECONDS	int	600	600 @ application.yml:198	src/main/java/io/floci/oci/config/EmulatorConfig.java:418	
+floci-oci.services.compute.terminated-retention-seconds	FLOCI_OCI_SERVICES_COMPUTE_TERMINATED_RETENTION_SECONDS	long	3600	3600 @ application.yml:199	src/main/java/io/floci/oci/config/EmulatorConfig.java:422	

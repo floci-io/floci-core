@@ -3,126 +3,135 @@
 # Columns: key, env var, Java type, @WithDefault, bundled application.yml value, source, flags
 # A '*' segment is a Map key; '[*]' is a List index (env var: ..._0__FIELD).
 key	env	type	default	bundled	source	flags
-floci-gcp.port	FLOCI_GCP_PORT	int	4588	4588 @ application.yml:60	src/main/java/io/floci/gcp/config/EmulatorConfig.java:14	
-floci-gcp.base-url	FLOCI_GCP_BASE_URL	String	http://localhost:4588	http://localhost:4588 @ application.yml:62	src/main/java/io/floci/gcp/config/EmulatorConfig.java:17	
-floci-gcp.hostname	FLOCI_GCP_HOSTNAME	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:19	
-floci-gcp.default-project-id	FLOCI_GCP_DEFAULT_PROJECT_ID	String	floci-local	floci-local @ application.yml:69	src/main/java/io/floci/gcp/config/EmulatorConfig.java:22	
-floci-gcp.max-request-size	FLOCI_GCP_MAX_REQUEST_SIZE	int	512	512 @ application.yml:61	src/main/java/io/floci/gcp/config/EmulatorConfig.java:25	
-floci-gcp.tls.enabled	FLOCI_GCP_TLS_ENABLED	boolean	false	false @ application.yml:64	src/main/java/io/floci/gcp/config/EmulatorConfig.java:66	
-floci-gcp.tls.cert-path	FLOCI_GCP_TLS_CERT_PATH	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:69	
-floci-gcp.tls.key-path	FLOCI_GCP_TLS_KEY_PATH	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:72	
-floci-gcp.tls.self-signed	FLOCI_GCP_TLS_SELF_SIGNED	boolean	true	true @ application.yml:65	src/main/java/io/floci/gcp/config/EmulatorConfig.java:76	
-floci-gcp.tls.https-port	FLOCI_GCP_TLS_HTTPS_PORT	int	443	443 @ application.yml:66	src/main/java/io/floci/gcp/config/EmulatorConfig.java:93	
-floci-gcp.dns.extra-suffixes	FLOCI_GCP_DNS_EXTRA_SUFFIXES	Optional<List<String>>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:97	
-floci-gcp.dns.container-fallback-enabled	FLOCI_GCP_DNS_CONTAINER_FALLBACK_ENABLED	boolean	true	true @ application.yml:238	src/main/java/io/floci/gcp/config/EmulatorConfig.java:110	
-floci-gcp.dns.container-fallback-servers	FLOCI_GCP_DNS_CONTAINER_FALLBACK_SERVERS	List<String>	8.8.8.8,8.8.4.4	8.8.8.8,8.8.4.4 @ application.yml:240	src/main/java/io/floci/gcp/config/EmulatorConfig.java:122	
-floci-gcp.storage.mode	FLOCI_GCP_STORAGE_MODE	String	memory	memory @ application.yml:77	src/main/java/io/floci/gcp/config/EmulatorConfig.java:129	
-floci-gcp.storage.persistent-path	FLOCI_GCP_STORAGE_PERSISTENT_PATH	String	./data	./data @ application.yml:78	src/main/java/io/floci/gcp/config/EmulatorConfig.java:132	
-floci-gcp.storage.host-persistent-path	FLOCI_GCP_STORAGE_HOST_PERSISTENT_PATH	String	./data	./data @ application.yml:79	src/main/java/io/floci/gcp/config/EmulatorConfig.java:136	
-floci-gcp.storage.prune-volumes-on-delete	FLOCI_GCP_STORAGE_PRUNE_VOLUMES_ON_DELETE	boolean	false	false @ application.yml:80	src/main/java/io/floci/gcp/config/EmulatorConfig.java:139	
-floci-gcp.storage.wal.compaction-interval-ms	FLOCI_GCP_STORAGE_WAL_COMPACTION_INTERVAL_MS	long	30000	30000 @ application.yml:82	src/main/java/io/floci/gcp/config/EmulatorConfig.java:146	
-floci-gcp.projects.strict	FLOCI_GCP_PROJECTS_STRICT	boolean	false	false @ application.yml:75	src/main/java/io/floci/gcp/config/EmulatorConfig.java:360	
-floci-gcp.services.docker-network	FLOCI_GCP_SERVICES_DOCKER_NETWORK	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:215	
-floci-gcp.services.compute.enabled	FLOCI_GCP_SERVICES_COMPUTE_ENABLED	boolean	true	true @ application.yml:85	src/main/java/io/floci/gcp/config/EmulatorConfig.java:151	
-floci-gcp.services.compute.operation-delay-ms	FLOCI_GCP_SERVICES_COMPUTE_OPERATION_DELAY_MS	long	50	50 @ application.yml:86	src/main/java/io/floci/gcp/config/EmulatorConfig.java:153	
-floci-gcp.services.compute.regions	FLOCI_GCP_SERVICES_COMPUTE_REGIONS	Optional<List<String>>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:158	
-floci-gcp.services.compute.mock	FLOCI_GCP_SERVICES_COMPUTE_MOCK	boolean	true	true @ application.yml:88	src/main/java/io/floci/gcp/config/EmulatorConfig.java:164	
-floci-gcp.services.compute.default-image	FLOCI_GCP_SERVICES_COMPUTE_DEFAULT_IMAGE	String	debian:12	debian:12 @ application.yml:89	src/main/java/io/floci/gcp/config/EmulatorConfig.java:167	
-floci-gcp.services.compute.image-catalog-path	FLOCI_GCP_SERVICES_COMPUTE_IMAGE_CATALOG_PATH	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:169	
-floci-gcp.services.compute.docker-network	FLOCI_GCP_SERVICES_COMPUTE_DOCKER_NETWORK	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:171	
-floci-gcp.services.compute.instance-resource-limits	FLOCI_GCP_SERVICES_COMPUTE_INSTANCE_RESOURCE_LIMITS	boolean	true	true @ application.yml:92	src/main/java/io/floci/gcp/config/EmulatorConfig.java:174	
-floci-gcp.services.compute.allow-privileged-containers	FLOCI_GCP_SERVICES_COMPUTE_ALLOW_PRIVILEGED_CONTAINERS	boolean	false	false @ application.yml:93	src/main/java/io/floci/gcp/config/EmulatorConfig.java:181	
-floci-gcp.services.compute.reconcile-containers-on-startup	FLOCI_GCP_SERVICES_COMPUTE_RECONCILE_CONTAINERS_ON_STARTUP	boolean	true	true @ application.yml:94	src/main/java/io/floci/gcp/config/EmulatorConfig.java:187	
-floci-gcp.services.compute.launch-timeout	FLOCI_GCP_SERVICES_COMPUTE_LAUNCH_TIMEOUT	Duration	5m	5m @ application.yml:95	src/main/java/io/floci/gcp/config/EmulatorConfig.java:190	
-floci-gcp.services.compute.startup-script-timeout	FLOCI_GCP_SERVICES_COMPUTE_STARTUP_SCRIPT_TIMEOUT	Duration	30m	30m @ application.yml:96	src/main/java/io/floci/gcp/config/EmulatorConfig.java:193	
-floci-gcp.services.compute.shutdown-script-timeout	FLOCI_GCP_SERVICES_COMPUTE_SHUTDOWN_SCRIPT_TIMEOUT	Duration	90s	90s @ application.yml:97	src/main/java/io/floci/gcp/config/EmulatorConfig.java:196	
-floci-gcp.services.compute.metadata-server.enabled	FLOCI_GCP_SERVICES_COMPUTE_METADATA_SERVER_ENABLED	boolean	true	true @ application.yml:99	src/main/java/io/floci/gcp/config/EmulatorConfig.java:205	
-floci-gcp.services.compute.metadata-server.default-wait-timeout	FLOCI_GCP_SERVICES_COMPUTE_METADATA_SERVER_DEFAULT_WAIT_TIMEOUT	Duration	300s	300s @ application.yml:100	src/main/java/io/floci/gcp/config/EmulatorConfig.java:208	
-floci-gcp.services.gcs.enabled	FLOCI_GCP_SERVICES_GCS_ENABLED	boolean	true	true @ application.yml:102	src/main/java/io/floci/gcp/config/EmulatorConfig.java:390	
-floci-gcp.services.gcs.upload-session-idle-timeout-seconds	FLOCI_GCP_SERVICES_GCS_UPLOAD_SESSION_IDLE_TIMEOUT_SECONDS	long	604800	604800 @ application.yml:103	src/main/java/io/floci/gcp/config/EmulatorConfig.java:398	
-floci-gcp.services.gcs.upload-session-sweep-interval-seconds	FLOCI_GCP_SERVICES_GCS_UPLOAD_SESSION_SWEEP_INTERVAL_SECONDS	long	3600	3600 @ application.yml:104	src/main/java/io/floci/gcp/config/EmulatorConfig.java:402	
-floci-gcp.services.gcs.soft-delete-sweep-interval-seconds	FLOCI_GCP_SERVICES_GCS_SOFT_DELETE_SWEEP_INTERVAL_SECONDS	long	3600	3600 @ application.yml:105	src/main/java/io/floci/gcp/config/EmulatorConfig.java:409	
-floci-gcp.services.pubsub.enabled	FLOCI_GCP_SERVICES_PUBSUB_ENABLED	boolean	true	true @ application.yml:107	src/main/java/io/floci/gcp/config/EmulatorConfig.java:414	
-floci-gcp.services.firestore.enabled	FLOCI_GCP_SERVICES_FIRESTORE_ENABLED	boolean	true	true @ application.yml:109	src/main/java/io/floci/gcp/config/EmulatorConfig.java:419	
-floci-gcp.services.datastore.enabled	FLOCI_GCP_SERVICES_DATASTORE_ENABLED	boolean	true	true @ application.yml:111	src/main/java/io/floci/gcp/config/EmulatorConfig.java:424	
-floci-gcp.services.iam.enabled	FLOCI_GCP_SERVICES_IAM_ENABLED	boolean	true	true @ application.yml:113	src/main/java/io/floci/gcp/config/EmulatorConfig.java:429	
-floci-gcp.services.iam.authorization-mode	FLOCI_GCP_SERVICES_IAM_AUTHORIZATION_MODE	IamAuthorizationMode	disabled	disabled @ application.yml:114	src/main/java/io/floci/gcp/config/EmulatorConfig.java:432	
-floci-gcp.services.iam.bootstrap-admin-member	FLOCI_GCP_SERVICES_IAM_BOOTSTRAP_ADMIN_MEMBER	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:434	
-floci-gcp.services.iamcredentials.enabled	FLOCI_GCP_SERVICES_IAMCREDENTIALS_ENABLED	boolean	true	true @ application.yml:117	src/main/java/io/floci/gcp/config/EmulatorConfig.java:444	
-floci-gcp.services.sts.enabled	FLOCI_GCP_SERVICES_STS_ENABLED	boolean	true	true @ application.yml:119	src/main/java/io/floci/gcp/config/EmulatorConfig.java:449	
-floci-gcp.services.sts.allow-private-oidc-discovery	FLOCI_GCP_SERVICES_STS_ALLOW_PRIVATE_OIDC_DISCOVERY	boolean	false	false @ application.yml:120	src/main/java/io/floci/gcp/config/EmulatorConfig.java:452	
-floci-gcp.services.secretmanager.enabled	FLOCI_GCP_SERVICES_SECRETMANAGER_ENABLED	boolean	true	true @ application.yml:122	src/main/java/io/floci/gcp/config/EmulatorConfig.java:457	
-floci-gcp.services.logging.enabled	FLOCI_GCP_SERVICES_LOGGING_ENABLED	boolean	true	true @ application.yml:124	src/main/java/io/floci/gcp/config/EmulatorConfig.java:462	
-floci-gcp.services.kms.enabled	FLOCI_GCP_SERVICES_KMS_ENABLED	boolean	true	true @ application.yml:126	src/main/java/io/floci/gcp/config/EmulatorConfig.java:467	
-floci-gcp.services.kafka.enabled	FLOCI_GCP_SERVICES_KAFKA_ENABLED	boolean	true	true @ application.yml:128	src/main/java/io/floci/gcp/config/EmulatorConfig.java:472	
-floci-gcp.services.kafka.mock	FLOCI_GCP_SERVICES_KAFKA_MOCK	boolean	false	false @ application.yml:129	src/main/java/io/floci/gcp/config/EmulatorConfig.java:475	
-floci-gcp.services.kafka.default-image	FLOCI_GCP_SERVICES_KAFKA_DEFAULT_IMAGE	String	redpandadata/redpanda:v26.3.1	redpandadata/redpanda:v26.3.1 @ application.yml:130	src/main/java/io/floci/gcp/config/EmulatorConfig.java:478	
-floci-gcp.services.kafka.connect-image	FLOCI_GCP_SERVICES_KAFKA_CONNECT_IMAGE	String	apache/kafka:4.3.1	apache/kafka:4.3.1 @ application.yml:131	src/main/java/io/floci/gcp/config/EmulatorConfig.java:482	
-floci-gcp.services.kafka.docker-network	FLOCI_GCP_SERVICES_KAFKA_DOCKER_NETWORK	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:484	
-floci-gcp.services.cloudsql.enabled	FLOCI_GCP_SERVICES_CLOUDSQL_ENABLED	boolean	true	true @ application.yml:133	src/main/java/io/floci/gcp/config/EmulatorConfig.java:489	
-floci-gcp.services.cloudsql.mock	FLOCI_GCP_SERVICES_CLOUDSQL_MOCK	boolean	false	false @ application.yml:134	src/main/java/io/floci/gcp/config/EmulatorConfig.java:492	
-floci-gcp.services.cloudsql.postgres15-image	FLOCI_GCP_SERVICES_CLOUDSQL_POSTGRES15_IMAGE	String	postgres:15.18-alpine	postgres:15.18-alpine @ application.yml:135	src/main/java/io/floci/gcp/config/EmulatorConfig.java:495	
-floci-gcp.services.cloudsql.postgres16-image	FLOCI_GCP_SERVICES_CLOUDSQL_POSTGRES16_IMAGE	String	postgres:16.14-alpine	postgres:16.14-alpine @ application.yml:136	src/main/java/io/floci/gcp/config/EmulatorConfig.java:498	
-floci-gcp.services.cloudsql.postgres17-image	FLOCI_GCP_SERVICES_CLOUDSQL_POSTGRES17_IMAGE	String	postgres:17.10-alpine	postgres:17.10-alpine @ application.yml:137	src/main/java/io/floci/gcp/config/EmulatorConfig.java:501	
-floci-gcp.services.cloudsql.postgres18-image	FLOCI_GCP_SERVICES_CLOUDSQL_POSTGRES18_IMAGE	String	postgres:18.4-alpine	postgres:18.4-alpine @ application.yml:138	src/main/java/io/floci/gcp/config/EmulatorConfig.java:504	
-floci-gcp.services.cloudsql.mysql80-image	FLOCI_GCP_SERVICES_CLOUDSQL_MYSQL80_IMAGE	String	mysql:8.0.46	mysql:8.0.46 @ application.yml:139	src/main/java/io/floci/gcp/config/EmulatorConfig.java:507	
-floci-gcp.services.cloudsql.mysql84-image	FLOCI_GCP_SERVICES_CLOUDSQL_MYSQL84_IMAGE	String	mysql:8.4.11	mysql:8.4.11 @ application.yml:140	src/main/java/io/floci/gcp/config/EmulatorConfig.java:510	
-floci-gcp.services.cloudsql.startup-timeout-seconds	FLOCI_GCP_SERVICES_CLOUDSQL_STARTUP_TIMEOUT_SECONDS	int	90	90 @ application.yml:141	src/main/java/io/floci/gcp/config/EmulatorConfig.java:513	
-floci-gcp.services.cloudtasks.enabled	FLOCI_GCP_SERVICES_CLOUDTASKS_ENABLED	boolean	true	true @ application.yml:143	src/main/java/io/floci/gcp/config/EmulatorConfig.java:518	
-floci-gcp.services.cloudrun.enabled	FLOCI_GCP_SERVICES_CLOUDRUN_ENABLED	boolean	true	true @ application.yml:145	src/main/java/io/floci/gcp/config/EmulatorConfig.java:523	
-floci-gcp.services.cloudrun.mock	FLOCI_GCP_SERVICES_CLOUDRUN_MOCK	boolean	false	false @ application.yml:146	src/main/java/io/floci/gcp/config/EmulatorConfig.java:526	
-floci-gcp.services.cloudrun.execution.default-port	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_DEFAULT_PORT	int	8080	8080 @ application.yml:148	src/main/java/io/floci/gcp/config/EmulatorConfig.java:532	
-floci-gcp.services.cloudrun.execution.startup-timeout	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_STARTUP_TIMEOUT	Duration	240s	240s @ application.yml:149	src/main/java/io/floci/gcp/config/EmulatorConfig.java:535	
-floci-gcp.services.cloudrun.execution.request-timeout	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_REQUEST_TIMEOUT	Duration	300s	300s @ application.yml:150	src/main/java/io/floci/gcp/config/EmulatorConfig.java:538	
-floci-gcp.services.cloudrun.execution.operation-timeout	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_OPERATION_TIMEOUT	Duration	300s	300s @ application.yml:151	src/main/java/io/floci/gcp/config/EmulatorConfig.java:541	
-floci-gcp.services.cloudrun.execution.cleanup-timeout	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_CLEANUP_TIMEOUT	Duration	15s	15s @ application.yml:152	src/main/java/io/floci/gcp/config/EmulatorConfig.java:544	
-floci-gcp.services.cloudrun.execution.url-host-suffix	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_URL_HOST_SUFFIX	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:546	
-floci-gcp.services.cloudrun.execution.max-worker-instances	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_MAX_WORKER_INSTANCES	int	1	1 @ application.yml:154	src/main/java/io/floci/gcp/config/EmulatorConfig.java:549	
-floci-gcp.services.cloudrun.execution.security-opts	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_SECURITY_OPTS	Optional<List<String>>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:557	
-floci-gcp.services.cloudfunctions.enabled	FLOCI_GCP_SERVICES_CLOUDFUNCTIONS_ENABLED	boolean	true	true @ application.yml:157	src/main/java/io/floci/gcp/config/EmulatorConfig.java:563	
-floci-gcp.services.monitoring.enabled	FLOCI_GCP_SERVICES_MONITORING_ENABLED	boolean	true	true @ application.yml:159	src/main/java/io/floci/gcp/config/EmulatorConfig.java:568	
-floci-gcp.services.monitoring.alerting-enabled	FLOCI_GCP_SERVICES_MONITORING_ALERTING_ENABLED	boolean	true	true @ application.yml:160	src/main/java/io/floci/gcp/config/EmulatorConfig.java:572	
-floci-gcp.services.monitoring.evaluation-interval-seconds	FLOCI_GCP_SERVICES_MONITORING_EVALUATION_INTERVAL_SECONDS	long	30	30 @ application.yml:161	src/main/java/io/floci/gcp/config/EmulatorConfig.java:576	
-floci-gcp.services.monitoring.uptime-checks-enabled	FLOCI_GCP_SERVICES_MONITORING_UPTIME_CHECKS_ENABLED	boolean	true	true @ application.yml:162	src/main/java/io/floci/gcp/config/EmulatorConfig.java:580	
-floci-gcp.services.monitoring.uptime-tick-interval-seconds	FLOCI_GCP_SERVICES_MONITORING_UPTIME_TICK_INTERVAL_SECONDS	long	10	10 @ application.yml:163	src/main/java/io/floci/gcp/config/EmulatorConfig.java:584	
-floci-gcp.services.scheduler.enabled	FLOCI_GCP_SERVICES_SCHEDULER_ENABLED	boolean	true	true @ application.yml:165	src/main/java/io/floci/gcp/config/EmulatorConfig.java:594	
-floci-gcp.services.scheduler.invocation-enabled	FLOCI_GCP_SERVICES_SCHEDULER_INVOCATION_ENABLED	boolean	true	true @ application.yml:166	src/main/java/io/floci/gcp/config/EmulatorConfig.java:598	
-floci-gcp.services.scheduler.tick-interval-seconds	FLOCI_GCP_SERVICES_SCHEDULER_TICK_INTERVAL_SECONDS	long	10	10 @ application.yml:167	src/main/java/io/floci/gcp/config/EmulatorConfig.java:602	
-floci-gcp.services.eventarc.enabled	FLOCI_GCP_SERVICES_EVENTARC_ENABLED	boolean	true	true @ application.yml:169	src/main/java/io/floci/gcp/config/EmulatorConfig.java:589	
-floci-gcp.services.gke.enabled	FLOCI_GCP_SERVICES_GKE_ENABLED	boolean	true	true @ application.yml:183	src/main/java/io/floci/gcp/config/EmulatorConfig.java:365	
-floci-gcp.services.gke.mock	FLOCI_GCP_SERVICES_GKE_MOCK	boolean	false	false @ application.yml:184	src/main/java/io/floci/gcp/config/EmulatorConfig.java:368	
-floci-gcp.services.gke.default-image	FLOCI_GCP_SERVICES_GKE_DEFAULT_IMAGE	String	rancher/k3s:v1.37.2-k3s1	rancher/k3s:v1.37.2-k3s1 @ application.yml:185	src/main/java/io/floci/gcp/config/EmulatorConfig.java:371	
-floci-gcp.services.gke.api-server-base-port	FLOCI_GCP_SERVICES_GKE_API_SERVER_BASE_PORT	int	6550	6550 @ application.yml:186	src/main/java/io/floci/gcp/config/EmulatorConfig.java:374	
-floci-gcp.services.gke.api-server-max-port	FLOCI_GCP_SERVICES_GKE_API_SERVER_MAX_PORT	int	6599	6599 @ application.yml:187	src/main/java/io/floci/gcp/config/EmulatorConfig.java:377	
-floci-gcp.services.gke.keep-running-on-shutdown	FLOCI_GCP_SERVICES_GKE_KEEP_RUNNING_ON_SHUTDOWN	boolean	false	false @ application.yml:188	src/main/java/io/floci/gcp/config/EmulatorConfig.java:380	
-floci-gcp.services.gke.endpoint-mode	FLOCI_GCP_SERVICES_GKE_ENDPOINT_MODE	String	host	host @ application.yml:189	src/main/java/io/floci/gcp/config/EmulatorConfig.java:383	
-floci-gcp.services.gke.docker-network	FLOCI_GCP_SERVICES_GKE_DOCKER_NETWORK	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:385	
-floci-gcp.services.serviceusage.enabled	FLOCI_GCP_SERVICES_SERVICEUSAGE_ENABLED	boolean	true	true @ application.yml:192	src/main/java/io/floci/gcp/config/EmulatorConfig.java:274	
-floci-gcp.services.serviceusage.enforcement-enabled	FLOCI_GCP_SERVICES_SERVICEUSAGE_ENFORCEMENT_ENABLED	boolean	false	false @ application.yml:195	src/main/java/io/floci/gcp/config/EmulatorConfig.java:277	
-floci-gcp.services.serviceusage.default-enabled	FLOCI_GCP_SERVICES_SERVICEUSAGE_DEFAULT_ENABLED	List<String>	analyticshub.googleapis.com,apptopology.googleapis.com,bigquery.googleapis.com,bigqueryconnection.googleapis.com,bigquerydatapolicy.googleapis.com,bigquerydatatransfer.googleapis.com,bigquerymigration.googleapis.com,bigqueryreservation.googleapis.com,bigquerystorage.googleapis.com,cloudapis.googleapis.com,cloudtrace.googleapis.com,dataform.googleapis.com,dataplex.googleapis.com,datastore.googleapis.com,logging.googleapis.com,monitoring.googleapis.com,servicemanagement.googleapis.com,serviceusage.googleapis.com,sql-component.googleapis.com,storage-api.googleapis.com,storage-component.googleapis.com,storage.googleapis.com,telemetry.googleapis.com	analyticshub.googleapis.com,apptopology.googleapis.com,bigquery.googleapis.com,bigqueryconnection.googleapis.com,bigquerydatapolicy.googleapis.com,bigquerydatatransfer.googleapis.com,bigquerymigration.googleapis.com,bigqueryreservation.googleapis.com,bigquerystorage.googleapis.com,cloudapis.googleapis.com,cloudtrace.googleapis.com,dataform.googleapis.com,dataplex.googleapis.com,datastore.googleapis.com,logging.googleapis.com,monitoring.googleapis.com,servicemanagement.googleapis.com,serviceusage.googleapis.com,sql-component.googleapis.com,storage-api.googleapis.com,storage-component.googleapis.com,storage.googleapis.com,telemetry.googleapis.com @ application.yml:199	src/main/java/io/floci/gcp/config/EmulatorConfig.java:288	
-floci-gcp.services.resourcemanager.enabled	FLOCI_GCP_SERVICES_RESOURCEMANAGER_ENABLED	boolean	true	true @ application.yml:223	src/main/java/io/floci/gcp/config/EmulatorConfig.java:336	
-floci-gcp.services.cloudbilling.enabled	FLOCI_GCP_SERVICES_CLOUDBILLING_ENABLED	boolean	true	true @ application.yml:225	src/main/java/io/floci/gcp/config/EmulatorConfig.java:341	
-floci-gcp.services.billingbudgets.enabled	FLOCI_GCP_SERVICES_BILLINGBUDGETS_ENABLED	boolean	true	true @ application.yml:227	src/main/java/io/floci/gcp/config/EmulatorConfig.java:346	
-floci-gcp.services.clouddns.enabled	FLOCI_GCP_SERVICES_CLOUDDNS_ENABLED	boolean	true	true @ application.yml:229	src/main/java/io/floci/gcp/config/EmulatorConfig.java:351	
-floci-gcp.services.firebaseauth.enabled	FLOCI_GCP_SERVICES_FIREBASEAUTH_ENABLED	boolean	true	true @ application.yml:231	src/main/java/io/floci/gcp/config/EmulatorConfig.java:293	
-floci-gcp.services.bigquery.enabled	FLOCI_GCP_SERVICES_BIGQUERY_ENABLED	boolean	true	true @ application.yml:171	src/main/java/io/floci/gcp/config/EmulatorConfig.java:298	
-floci-gcp.services.bigquery.mock	FLOCI_GCP_SERVICES_BIGQUERY_MOCK	boolean	false	false @ application.yml:172	src/main/java/io/floci/gcp/config/EmulatorConfig.java:302	
-floci-gcp.services.bigquery.upload-session-idle-timeout-seconds	FLOCI_GCP_SERVICES_BIGQUERY_UPLOAD_SESSION_IDLE_TIMEOUT_SECONDS	long	604800	604800 @ application.yml:173	src/main/java/io/floci/gcp/config/EmulatorConfig.java:310	
-floci-gcp.services.bigquery.upload-session-sweep-interval-seconds	FLOCI_GCP_SERVICES_BIGQUERY_UPLOAD_SESSION_SWEEP_INTERVAL_SECONDS	long	3600	3600 @ application.yml:174	src/main/java/io/floci/gcp/config/EmulatorConfig.java:314	
-floci-gcp.services.bigquery.duck.url	FLOCI_GCP_SERVICES_BIGQUERY_DUCK_URL	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:321	
-floci-gcp.services.bigquery.duck.callback-url	FLOCI_GCP_SERVICES_BIGQUERY_DUCK_CALLBACK_URL	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:328	
-floci-gcp.services.bigquery.duck.default-image	FLOCI_GCP_SERVICES_BIGQUERY_DUCK_DEFAULT_IMAGE	String	floci/floci-duck:0.4.3	floci/floci-duck:0.4.3 @ application.yml:176	src/main/java/io/floci/gcp/config/EmulatorConfig.java:331	
-floci-gcp.docker.log-max-size	FLOCI_GCP_DOCKER_LOG_MAX_SIZE	String	10m	10m @ application.yml:243	src/main/java/io/floci/gcp/config/EmulatorConfig.java:608	
-floci-gcp.docker.log-max-file	FLOCI_GCP_DOCKER_LOG_MAX_FILE	String	3	3 @ application.yml:244	src/main/java/io/floci/gcp/config/EmulatorConfig.java:611	
-floci-gcp.docker.docker-host	FLOCI_GCP_DOCKER_DOCKER_HOST	String	unix:///var/run/docker.sock	unix:///var/run/docker.sock @ application.yml:245	src/main/java/io/floci/gcp/config/EmulatorConfig.java:614	
-floci-gcp.docker.api-timeout	FLOCI_GCP_DOCKER_API_TIMEOUT	Duration	30s	30s @ application.yml:246	src/main/java/io/floci/gcp/config/EmulatorConfig.java:617	
-floci-gcp.docker.docker-config-path	FLOCI_GCP_DOCKER_DOCKER_CONFIG_PATH	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:619	
-floci-gcp.docker.resource-namespace	FLOCI_GCP_DOCKER_RESOURCE_NAMESPACE	Optional<String>		 @ application.yml:247	src/main/java/io/floci/gcp/config/EmulatorConfig.java:625	
-floci-gcp.docker.image-registry-base	FLOCI_GCP_DOCKER_IMAGE_REGISTRY_BASE	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:633	
-floci-gcp.docker.registry-credentials[*].server	FLOCI_GCP_DOCKER_REGISTRY_CREDENTIALS_*__SERVER	String			src/main/java/io/floci/gcp/config/EmulatorConfig.java:645	group-default="",list-group
-floci-gcp.docker.registry-credentials[*].username	FLOCI_GCP_DOCKER_REGISTRY_CREDENTIALS_*__USERNAME	String			src/main/java/io/floci/gcp/config/EmulatorConfig.java:646	group-default="",list-group
-floci-gcp.docker.registry-credentials[*].password	FLOCI_GCP_DOCKER_REGISTRY_CREDENTIALS_*__PASSWORD	String			src/main/java/io/floci/gcp/config/EmulatorConfig.java:647	group-default="",list-group
-floci-gcp.init-hooks.shell-executable	FLOCI_GCP_INIT_HOOKS_SHELL_EXECUTABLE	String	/bin/sh	/bin/sh @ application.yml:254	src/main/java/io/floci/gcp/config/EmulatorConfig.java:654	
-floci-gcp.init-hooks.shutdown-grace-period-seconds	FLOCI_GCP_INIT_HOOKS_SHUTDOWN_GRACE_PERIOD_SECONDS	long	2	2 @ application.yml:255	src/main/java/io/floci/gcp/config/EmulatorConfig.java:657	
-floci-gcp.init-hooks.timeout-seconds	FLOCI_GCP_INIT_HOOKS_TIMEOUT_SECONDS	long	30	30 @ application.yml:256	src/main/java/io/floci/gcp/config/EmulatorConfig.java:660	
-floci-gcp.locations.strict	FLOCI_GCP_LOCATIONS_STRICT	boolean	false	false @ application.yml:71	src/main/java/io/floci/gcp/config/EmulatorConfig.java:60	
+floci-gcp.port	FLOCI_GCP_PORT	int	4588	4588 @ application.yml:64	src/main/java/io/floci/gcp/config/EmulatorConfig.java:21	
+floci-gcp.hostname	FLOCI_GCP_HOSTNAME	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:28	
+floci-gcp.base-url	FLOCI_GCP_BASE_URL	String	http://localhost:4588	http://localhost:4588 @ application.yml:67	src/main/java/io/floci/gcp/config/EmulatorConfig.java:25	
+floci-gcp.storage.mode	FLOCI_GCP_STORAGE_MODE	String	memory	memory @ application.yml:83	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:14	
+floci-gcp.storage.persistent-path	FLOCI_GCP_STORAGE_PERSISTENT_PATH	String	./data	./data @ application.yml:84	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:18	
+floci-gcp.storage.host-persistent-path	FLOCI_GCP_STORAGE_HOST_PERSISTENT_PATH	String	./data	./data @ application.yml:85	src/main/java/io/floci/gcp/config/EmulatorConfig.java:106	
+floci-gcp.storage.prune-volumes-on-delete	FLOCI_GCP_STORAGE_PRUNE_VOLUMES_ON_DELETE	boolean	false	false @ application.yml:86	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:28	
+floci-gcp.storage.wal.compaction-interval-ms	FLOCI_GCP_STORAGE_WAL_COMPACTION_INTERVAL_MS	long	30000	30000 @ application.yml:88	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:40	
+floci-gcp.storage.hybrid.flush-interval	FLOCI_GCP_STORAGE_HYBRID_FLUSH_INTERVAL	Duration	PT5S		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:51	@WithConverter
+floci-gcp.dns.extra-suffixes	FLOCI_GCP_DNS_EXTRA_SUFFIXES	Optional<List<String>>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDnsConfig.java:12	
+floci-gcp.dns.container-fallback-enabled	FLOCI_GCP_DNS_CONTAINER_FALLBACK_ENABLED	boolean	true	true @ application.yml:250	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDnsConfig.java:16	
+floci-gcp.dns.container-fallback-servers	FLOCI_GCP_DNS_CONTAINER_FALLBACK_SERVERS	List<String>	8.8.8.8,8.8.4.4	8.8.8.8,8.8.4.4 @ application.yml:252	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDnsConfig.java:20	
+floci-gcp.tls.enabled	FLOCI_GCP_TLS_ENABLED	boolean	false	false @ application.yml:69	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:12	
+floci-gcp.tls.cert-path	FLOCI_GCP_TLS_CERT_PATH	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:15	
+floci-gcp.tls.key-path	FLOCI_GCP_TLS_KEY_PATH	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:18	
+floci-gcp.tls.self-signed	FLOCI_GCP_TLS_SELF_SIGNED	boolean	true	true @ application.yml:70	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:22	
+floci-gcp.tls.https-port	FLOCI_GCP_TLS_HTTPS_PORT	int	443	443 @ application.yml:71	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:26	
+floci-gcp.docker.docker-host	FLOCI_GCP_DOCKER_DOCKER_HOST	String	unix:///var/run/docker.sock	unix:///var/run/docker.sock @ application.yml:257	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:15	
+floci-gcp.docker.docker-config-path	FLOCI_GCP_DOCKER_DOCKER_CONFIG_PATH	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:18	
+floci-gcp.docker.log-max-size	FLOCI_GCP_DOCKER_LOG_MAX_SIZE	String	10m	10m @ application.yml:255	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:22	
+floci-gcp.docker.log-max-file	FLOCI_GCP_DOCKER_LOG_MAX_FILE	String	3	3 @ application.yml:256	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:26	
+floci-gcp.docker.resource-namespace	FLOCI_GCP_DOCKER_RESOURCE_NAMESPACE	Optional<String>		 @ application.yml:259	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:29	
+floci-gcp.docker.host-override	FLOCI_GCP_DOCKER_HOST_OVERRIDE	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:36	
+floci-gcp.docker.network	FLOCI_GCP_DOCKER_NETWORK	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:42	
+floci-gcp.docker.api-timeout	FLOCI_GCP_DOCKER_API_TIMEOUT	Duration	PT30S	30s @ application.yml:258	src/main/java/io/floci/gcp/config/EmulatorConfig.java:587	
+floci-gcp.docker.image-registry-base	FLOCI_GCP_DOCKER_IMAGE_REGISTRY_BASE	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:595	
+floci-gcp.docker.registry-credentials[*].server	FLOCI_GCP_DOCKER_REGISTRY_CREDENTIALS_*__SERVER	String			src/main/java/io/floci/gcp/config/EmulatorConfig.java:607	group-default="",list-group
+floci-gcp.docker.registry-credentials[*].username	FLOCI_GCP_DOCKER_REGISTRY_CREDENTIALS_*__USERNAME	String			src/main/java/io/floci/gcp/config/EmulatorConfig.java:608	group-default="",list-group
+floci-gcp.docker.registry-credentials[*].password	FLOCI_GCP_DOCKER_REGISTRY_CREDENTIALS_*__PASSWORD	String			src/main/java/io/floci/gcp/config/EmulatorConfig.java:609	group-default="",list-group
+floci-gcp.init-hooks.dir	FLOCI_GCP_INIT_HOOKS_DIR	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:14	
+floci-gcp.init-hooks.shell-executable	FLOCI_GCP_INIT_HOOKS_SHELL_EXECUTABLE	String	/bin/sh	/bin/sh @ application.yml:266	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:18	
+floci-gcp.init-hooks.timeout-seconds	FLOCI_GCP_INIT_HOOKS_TIMEOUT_SECONDS	long	30	30 @ application.yml:268	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:22	
+floci-gcp.init-hooks.shutdown-grace-period-seconds	FLOCI_GCP_INIT_HOOKS_SHUTDOWN_GRACE_PERIOD_SECONDS	long	2	2 @ application.yml:267	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:26	
+floci-gcp.jackson.max-string-length	FLOCI_GCP_JACKSON_MAX_STRING_LENGTH	int	100000000		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreJacksonConfig.java:14	
+floci-gcp.default-project-id	FLOCI_GCP_DEFAULT_PROJECT_ID	String	floci-local	floci-local @ application.yml:74	src/main/java/io/floci/gcp/config/EmulatorConfig.java:31	
+floci-gcp.startup-config-path	FLOCI_GCP_STARTUP_CONFIG_PATH	String	/etc/floci-gcp/startup.yaml	/etc/floci-gcp/startup.yaml @ application.yml:75	src/main/java/io/floci/gcp/config/EmulatorConfig.java:34	
+floci-gcp.max-request-size	FLOCI_GCP_MAX_REQUEST_SIZE	int	512	512 @ application.yml:65	src/main/java/io/floci/gcp/config/EmulatorConfig.java:37	
+floci-gcp.max-grpc-message-size	FLOCI_GCP_MAX_GRPC_MESSAGE_SIZE	int	10485760	10485760 @ application.yml:66	src/main/java/io/floci/gcp/config/EmulatorConfig.java:41	
+floci-gcp.projects.strict	FLOCI_GCP_PROJECTS_STRICT	boolean	false	false @ application.yml:81	src/main/java/io/floci/gcp/config/EmulatorConfig.java:328	
+floci-gcp.services.compute.enabled	FLOCI_GCP_SERVICES_COMPUTE_ENABLED	boolean	true	true @ application.yml:91	src/main/java/io/floci/gcp/config/EmulatorConfig.java:111	
+floci-gcp.services.compute.operation-delay-ms	FLOCI_GCP_SERVICES_COMPUTE_OPERATION_DELAY_MS	long	50	50 @ application.yml:92	src/main/java/io/floci/gcp/config/EmulatorConfig.java:113	
+floci-gcp.services.compute.regions	FLOCI_GCP_SERVICES_COMPUTE_REGIONS	Optional<List<String>>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:118	
+floci-gcp.services.compute.mock	FLOCI_GCP_SERVICES_COMPUTE_MOCK	boolean	true	true @ application.yml:94	src/main/java/io/floci/gcp/config/EmulatorConfig.java:124	
+floci-gcp.services.compute.default-image	FLOCI_GCP_SERVICES_COMPUTE_DEFAULT_IMAGE	String	debian:12	debian:12 @ application.yml:95	src/main/java/io/floci/gcp/config/EmulatorConfig.java:127	
+floci-gcp.services.compute.image-catalog-path	FLOCI_GCP_SERVICES_COMPUTE_IMAGE_CATALOG_PATH	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:129	
+floci-gcp.services.compute.docker-network	FLOCI_GCP_SERVICES_COMPUTE_DOCKER_NETWORK	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:131	
+floci-gcp.services.compute.instance-resource-limits	FLOCI_GCP_SERVICES_COMPUTE_INSTANCE_RESOURCE_LIMITS	boolean	true	true @ application.yml:98	src/main/java/io/floci/gcp/config/EmulatorConfig.java:134	
+floci-gcp.services.compute.allow-privileged-containers	FLOCI_GCP_SERVICES_COMPUTE_ALLOW_PRIVILEGED_CONTAINERS	boolean	false	false @ application.yml:99	src/main/java/io/floci/gcp/config/EmulatorConfig.java:141	
+floci-gcp.services.compute.reconcile-containers-on-startup	FLOCI_GCP_SERVICES_COMPUTE_RECONCILE_CONTAINERS_ON_STARTUP	boolean	true	true @ application.yml:100	src/main/java/io/floci/gcp/config/EmulatorConfig.java:147	
+floci-gcp.services.compute.launch-timeout	FLOCI_GCP_SERVICES_COMPUTE_LAUNCH_TIMEOUT	Duration	5m	5m @ application.yml:101	src/main/java/io/floci/gcp/config/EmulatorConfig.java:150	
+floci-gcp.services.compute.startup-script-timeout	FLOCI_GCP_SERVICES_COMPUTE_STARTUP_SCRIPT_TIMEOUT	Duration	30m	30m @ application.yml:102	src/main/java/io/floci/gcp/config/EmulatorConfig.java:153	
+floci-gcp.services.compute.shutdown-script-timeout	FLOCI_GCP_SERVICES_COMPUTE_SHUTDOWN_SCRIPT_TIMEOUT	Duration	90s	90s @ application.yml:103	src/main/java/io/floci/gcp/config/EmulatorConfig.java:156	
+floci-gcp.services.compute.metadata-server.enabled	FLOCI_GCP_SERVICES_COMPUTE_METADATA_SERVER_ENABLED	boolean	true	true @ application.yml:105	src/main/java/io/floci/gcp/config/EmulatorConfig.java:165	
+floci-gcp.services.compute.metadata-server.default-wait-timeout	FLOCI_GCP_SERVICES_COMPUTE_METADATA_SERVER_DEFAULT_WAIT_TIMEOUT	Duration	300s	300s @ application.yml:106	src/main/java/io/floci/gcp/config/EmulatorConfig.java:168	
+floci-gcp.services.gcs.enabled	FLOCI_GCP_SERVICES_GCS_ENABLED	boolean	true	true @ application.yml:108	src/main/java/io/floci/gcp/config/EmulatorConfig.java:358	
+floci-gcp.services.gcs.upload-session-idle-timeout-seconds	FLOCI_GCP_SERVICES_GCS_UPLOAD_SESSION_IDLE_TIMEOUT_SECONDS	long	604800	604800 @ application.yml:109	src/main/java/io/floci/gcp/config/EmulatorConfig.java:366	
+floci-gcp.services.gcs.upload-session-sweep-interval-seconds	FLOCI_GCP_SERVICES_GCS_UPLOAD_SESSION_SWEEP_INTERVAL_SECONDS	long	3600	3600 @ application.yml:110	src/main/java/io/floci/gcp/config/EmulatorConfig.java:370	
+floci-gcp.services.gcs.soft-delete-sweep-interval-seconds	FLOCI_GCP_SERVICES_GCS_SOFT_DELETE_SWEEP_INTERVAL_SECONDS	long	3600	3600 @ application.yml:111	src/main/java/io/floci/gcp/config/EmulatorConfig.java:377	
+floci-gcp.services.pubsub.enabled	FLOCI_GCP_SERVICES_PUBSUB_ENABLED	boolean	true	true @ application.yml:113	src/main/java/io/floci/gcp/config/EmulatorConfig.java:382	
+floci-gcp.services.pubsub.stream-delivery-delay	FLOCI_GCP_SERVICES_PUBSUB_STREAM_DELIVERY_DELAY	Duration	10ms	10ms @ application.yml:114	src/main/java/io/floci/gcp/config/EmulatorConfig.java:385	
+floci-gcp.services.firestore.enabled	FLOCI_GCP_SERVICES_FIRESTORE_ENABLED	boolean	true	true @ application.yml:116	src/main/java/io/floci/gcp/config/EmulatorConfig.java:390	
+floci-gcp.services.datastore.enabled	FLOCI_GCP_SERVICES_DATASTORE_ENABLED	boolean	true	true @ application.yml:118	src/main/java/io/floci/gcp/config/EmulatorConfig.java:395	
+floci-gcp.services.bigtable.enabled	FLOCI_GCP_SERVICES_BIGTABLE_ENABLED	boolean	true	true @ application.yml:120	src/main/java/io/floci/gcp/config/EmulatorConfig.java:400	
+floci-gcp.services.iam.enabled	FLOCI_GCP_SERVICES_IAM_ENABLED	boolean	true	true @ application.yml:122	src/main/java/io/floci/gcp/config/EmulatorConfig.java:405	
+floci-gcp.services.iam.authorization-mode	FLOCI_GCP_SERVICES_IAM_AUTHORIZATION_MODE	IamAuthorizationMode	disabled	disabled @ application.yml:123	src/main/java/io/floci/gcp/config/EmulatorConfig.java:408	
+floci-gcp.services.iam.bootstrap-admin-member	FLOCI_GCP_SERVICES_IAM_BOOTSTRAP_ADMIN_MEMBER	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:410	
+floci-gcp.services.iamcredentials.enabled	FLOCI_GCP_SERVICES_IAMCREDENTIALS_ENABLED	boolean	true	true @ application.yml:126	src/main/java/io/floci/gcp/config/EmulatorConfig.java:420	
+floci-gcp.services.sts.enabled	FLOCI_GCP_SERVICES_STS_ENABLED	boolean	true	true @ application.yml:128	src/main/java/io/floci/gcp/config/EmulatorConfig.java:425	
+floci-gcp.services.sts.allow-private-oidc-discovery	FLOCI_GCP_SERVICES_STS_ALLOW_PRIVATE_OIDC_DISCOVERY	boolean	false	false @ application.yml:129	src/main/java/io/floci/gcp/config/EmulatorConfig.java:428	
+floci-gcp.services.secretmanager.enabled	FLOCI_GCP_SERVICES_SECRETMANAGER_ENABLED	boolean	true	true @ application.yml:131	src/main/java/io/floci/gcp/config/EmulatorConfig.java:433	
+floci-gcp.services.logging.enabled	FLOCI_GCP_SERVICES_LOGGING_ENABLED	boolean	true	true @ application.yml:133	src/main/java/io/floci/gcp/config/EmulatorConfig.java:438	
+floci-gcp.services.kms.enabled	FLOCI_GCP_SERVICES_KMS_ENABLED	boolean	true	true @ application.yml:135	src/main/java/io/floci/gcp/config/EmulatorConfig.java:443	
+floci-gcp.services.kafka.enabled	FLOCI_GCP_SERVICES_KAFKA_ENABLED	boolean	true	true @ application.yml:137	src/main/java/io/floci/gcp/config/EmulatorConfig.java:448	
+floci-gcp.services.kafka.mock	FLOCI_GCP_SERVICES_KAFKA_MOCK	boolean	false	false @ application.yml:138	src/main/java/io/floci/gcp/config/EmulatorConfig.java:451	
+floci-gcp.services.kafka.default-image	FLOCI_GCP_SERVICES_KAFKA_DEFAULT_IMAGE	String	redpandadata/redpanda:v26.3.1	redpandadata/redpanda:v26.3.1 @ application.yml:139	src/main/java/io/floci/gcp/config/EmulatorConfig.java:454	
+floci-gcp.services.kafka.connect-image	FLOCI_GCP_SERVICES_KAFKA_CONNECT_IMAGE	String	apache/kafka:4.3.1	apache/kafka:4.3.1 @ application.yml:140	src/main/java/io/floci/gcp/config/EmulatorConfig.java:458	
+floci-gcp.services.kafka.docker-network	FLOCI_GCP_SERVICES_KAFKA_DOCKER_NETWORK	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:460	
+floci-gcp.services.cloudsql.enabled	FLOCI_GCP_SERVICES_CLOUDSQL_ENABLED	boolean	true	true @ application.yml:142	src/main/java/io/floci/gcp/config/EmulatorConfig.java:465	
+floci-gcp.services.cloudsql.mock	FLOCI_GCP_SERVICES_CLOUDSQL_MOCK	boolean	false	false @ application.yml:143	src/main/java/io/floci/gcp/config/EmulatorConfig.java:468	
+floci-gcp.services.cloudsql.postgres15-image	FLOCI_GCP_SERVICES_CLOUDSQL_POSTGRES15_IMAGE	String	postgres:15.18-alpine	postgres:15.18-alpine @ application.yml:144	src/main/java/io/floci/gcp/config/EmulatorConfig.java:471	
+floci-gcp.services.cloudsql.postgres16-image	FLOCI_GCP_SERVICES_CLOUDSQL_POSTGRES16_IMAGE	String	postgres:16.14-alpine	postgres:16.14-alpine @ application.yml:145	src/main/java/io/floci/gcp/config/EmulatorConfig.java:474	
+floci-gcp.services.cloudsql.postgres17-image	FLOCI_GCP_SERVICES_CLOUDSQL_POSTGRES17_IMAGE	String	postgres:17.10-alpine	postgres:17.10-alpine @ application.yml:146	src/main/java/io/floci/gcp/config/EmulatorConfig.java:477	
+floci-gcp.services.cloudsql.postgres18-image	FLOCI_GCP_SERVICES_CLOUDSQL_POSTGRES18_IMAGE	String	postgres:18.4-alpine	postgres:18.4-alpine @ application.yml:147	src/main/java/io/floci/gcp/config/EmulatorConfig.java:480	
+floci-gcp.services.cloudsql.mysql80-image	FLOCI_GCP_SERVICES_CLOUDSQL_MYSQL80_IMAGE	String	mysql:8.0.46	mysql:8.0.46 @ application.yml:148	src/main/java/io/floci/gcp/config/EmulatorConfig.java:483	
+floci-gcp.services.cloudsql.mysql84-image	FLOCI_GCP_SERVICES_CLOUDSQL_MYSQL84_IMAGE	String	mysql:8.4.11	mysql:8.4.11 @ application.yml:149	src/main/java/io/floci/gcp/config/EmulatorConfig.java:486	
+floci-gcp.services.cloudsql.startup-timeout-seconds	FLOCI_GCP_SERVICES_CLOUDSQL_STARTUP_TIMEOUT_SECONDS	int	90	90 @ application.yml:150	src/main/java/io/floci/gcp/config/EmulatorConfig.java:489	
+floci-gcp.services.cloudtasks.enabled	FLOCI_GCP_SERVICES_CLOUDTASKS_ENABLED	boolean	true	true @ application.yml:152	src/main/java/io/floci/gcp/config/EmulatorConfig.java:494	
+floci-gcp.services.cloudrun.enabled	FLOCI_GCP_SERVICES_CLOUDRUN_ENABLED	boolean	true	true @ application.yml:154	src/main/java/io/floci/gcp/config/EmulatorConfig.java:499	
+floci-gcp.services.cloudrun.mock	FLOCI_GCP_SERVICES_CLOUDRUN_MOCK	boolean	false	false @ application.yml:155	src/main/java/io/floci/gcp/config/EmulatorConfig.java:502	
+floci-gcp.services.cloudrun.execution.default-port	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_DEFAULT_PORT	int	8080	8080 @ application.yml:157	src/main/java/io/floci/gcp/config/EmulatorConfig.java:508	
+floci-gcp.services.cloudrun.execution.startup-timeout	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_STARTUP_TIMEOUT	Duration	240s	240s @ application.yml:158	src/main/java/io/floci/gcp/config/EmulatorConfig.java:511	
+floci-gcp.services.cloudrun.execution.request-timeout	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_REQUEST_TIMEOUT	Duration	300s	300s @ application.yml:159	src/main/java/io/floci/gcp/config/EmulatorConfig.java:514	
+floci-gcp.services.cloudrun.execution.operation-timeout	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_OPERATION_TIMEOUT	Duration	300s	300s @ application.yml:160	src/main/java/io/floci/gcp/config/EmulatorConfig.java:517	
+floci-gcp.services.cloudrun.execution.cleanup-timeout	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_CLEANUP_TIMEOUT	Duration	15s	15s @ application.yml:161	src/main/java/io/floci/gcp/config/EmulatorConfig.java:520	
+floci-gcp.services.cloudrun.execution.url-host-suffix	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_URL_HOST_SUFFIX	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:522	
+floci-gcp.services.cloudrun.execution.max-worker-instances	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_MAX_WORKER_INSTANCES	int	1	1 @ application.yml:163	src/main/java/io/floci/gcp/config/EmulatorConfig.java:525	
+floci-gcp.services.cloudrun.execution.security-opts	FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_SECURITY_OPTS	Optional<List<String>>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:533	
+floci-gcp.services.cloudfunctions.enabled	FLOCI_GCP_SERVICES_CLOUDFUNCTIONS_ENABLED	boolean	true	true @ application.yml:166	src/main/java/io/floci/gcp/config/EmulatorConfig.java:539	
+floci-gcp.services.monitoring.enabled	FLOCI_GCP_SERVICES_MONITORING_ENABLED	boolean	true	true @ application.yml:168	src/main/java/io/floci/gcp/config/EmulatorConfig.java:544	
+floci-gcp.services.monitoring.alerting-enabled	FLOCI_GCP_SERVICES_MONITORING_ALERTING_ENABLED	boolean	true	true @ application.yml:169	src/main/java/io/floci/gcp/config/EmulatorConfig.java:548	
+floci-gcp.services.monitoring.evaluation-interval-seconds	FLOCI_GCP_SERVICES_MONITORING_EVALUATION_INTERVAL_SECONDS	long	30	30 @ application.yml:170	src/main/java/io/floci/gcp/config/EmulatorConfig.java:552	
+floci-gcp.services.monitoring.uptime-checks-enabled	FLOCI_GCP_SERVICES_MONITORING_UPTIME_CHECKS_ENABLED	boolean	true	true @ application.yml:171	src/main/java/io/floci/gcp/config/EmulatorConfig.java:556	
+floci-gcp.services.monitoring.uptime-tick-interval-seconds	FLOCI_GCP_SERVICES_MONITORING_UPTIME_TICK_INTERVAL_SECONDS	long	10	10 @ application.yml:172	src/main/java/io/floci/gcp/config/EmulatorConfig.java:560	
+floci-gcp.services.scheduler.enabled	FLOCI_GCP_SERVICES_SCHEDULER_ENABLED	boolean	true	true @ application.yml:174	src/main/java/io/floci/gcp/config/EmulatorConfig.java:570	
+floci-gcp.services.scheduler.invocation-enabled	FLOCI_GCP_SERVICES_SCHEDULER_INVOCATION_ENABLED	boolean	true	true @ application.yml:175	src/main/java/io/floci/gcp/config/EmulatorConfig.java:574	
+floci-gcp.services.scheduler.tick-interval-seconds	FLOCI_GCP_SERVICES_SCHEDULER_TICK_INTERVAL_SECONDS	long	10	10 @ application.yml:176	src/main/java/io/floci/gcp/config/EmulatorConfig.java:578	
+floci-gcp.services.eventarc.enabled	FLOCI_GCP_SERVICES_EVENTARC_ENABLED	boolean	true	true @ application.yml:178	src/main/java/io/floci/gcp/config/EmulatorConfig.java:565	
+floci-gcp.services.gke.enabled	FLOCI_GCP_SERVICES_GKE_ENABLED	boolean	true	true @ application.yml:195	src/main/java/io/floci/gcp/config/EmulatorConfig.java:333	
+floci-gcp.services.gke.mock	FLOCI_GCP_SERVICES_GKE_MOCK	boolean	false	false @ application.yml:196	src/main/java/io/floci/gcp/config/EmulatorConfig.java:336	
+floci-gcp.services.gke.default-image	FLOCI_GCP_SERVICES_GKE_DEFAULT_IMAGE	String	rancher/k3s:v1.37.2-k3s1	rancher/k3s:v1.37.2-k3s1 @ application.yml:197	src/main/java/io/floci/gcp/config/EmulatorConfig.java:339	
+floci-gcp.services.gke.api-server-base-port	FLOCI_GCP_SERVICES_GKE_API_SERVER_BASE_PORT	int	6550	6550 @ application.yml:198	src/main/java/io/floci/gcp/config/EmulatorConfig.java:342	
+floci-gcp.services.gke.api-server-max-port	FLOCI_GCP_SERVICES_GKE_API_SERVER_MAX_PORT	int	6599	6599 @ application.yml:199	src/main/java/io/floci/gcp/config/EmulatorConfig.java:345	
+floci-gcp.services.gke.keep-running-on-shutdown	FLOCI_GCP_SERVICES_GKE_KEEP_RUNNING_ON_SHUTDOWN	boolean	false	false @ application.yml:200	src/main/java/io/floci/gcp/config/EmulatorConfig.java:348	
+floci-gcp.services.gke.endpoint-mode	FLOCI_GCP_SERVICES_GKE_ENDPOINT_MODE	String	host	host @ application.yml:201	src/main/java/io/floci/gcp/config/EmulatorConfig.java:351	
+floci-gcp.services.gke.docker-network	FLOCI_GCP_SERVICES_GKE_DOCKER_NETWORK	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:353	
+floci-gcp.services.serviceusage.enabled	FLOCI_GCP_SERVICES_SERVICEUSAGE_ENABLED	boolean	true	true @ application.yml:204	src/main/java/io/floci/gcp/config/EmulatorConfig.java:233	
+floci-gcp.services.serviceusage.enforcement-enabled	FLOCI_GCP_SERVICES_SERVICEUSAGE_ENFORCEMENT_ENABLED	boolean	false	false @ application.yml:207	src/main/java/io/floci/gcp/config/EmulatorConfig.java:236	
+floci-gcp.services.serviceusage.default-enabled	FLOCI_GCP_SERVICES_SERVICEUSAGE_DEFAULT_ENABLED	List<String>	analyticshub.googleapis.com,apptopology.googleapis.com,bigquery.googleapis.com,bigqueryconnection.googleapis.com,bigquerydatapolicy.googleapis.com,bigquerydatatransfer.googleapis.com,bigquerymigration.googleapis.com,bigqueryreservation.googleapis.com,bigquerystorage.googleapis.com,cloudapis.googleapis.com,cloudtrace.googleapis.com,dataform.googleapis.com,dataplex.googleapis.com,datastore.googleapis.com,logging.googleapis.com,monitoring.googleapis.com,servicemanagement.googleapis.com,serviceusage.googleapis.com,sql-component.googleapis.com,storage-api.googleapis.com,storage-component.googleapis.com,storage.googleapis.com,telemetry.googleapis.com	analyticshub.googleapis.com,apptopology.googleapis.com,bigquery.googleapis.com,bigqueryconnection.googleapis.com,bigquerydatapolicy.googleapis.com,bigquerydatatransfer.googleapis.com,bigquerymigration.googleapis.com,bigqueryreservation.googleapis.com,bigquerystorage.googleapis.com,cloudapis.googleapis.com,cloudtrace.googleapis.com,dataform.googleapis.com,dataplex.googleapis.com,datastore.googleapis.com,logging.googleapis.com,monitoring.googleapis.com,servicemanagement.googleapis.com,serviceusage.googleapis.com,sql-component.googleapis.com,storage-api.googleapis.com,storage-component.googleapis.com,storage.googleapis.com,telemetry.googleapis.com @ application.yml:211	src/main/java/io/floci/gcp/config/EmulatorConfig.java:247	
+floci-gcp.services.resourcemanager.enabled	FLOCI_GCP_SERVICES_RESOURCEMANAGER_ENABLED	boolean	true	true @ application.yml:235	src/main/java/io/floci/gcp/config/EmulatorConfig.java:304	
+floci-gcp.services.cloudbilling.enabled	FLOCI_GCP_SERVICES_CLOUDBILLING_ENABLED	boolean	true	true @ application.yml:237	src/main/java/io/floci/gcp/config/EmulatorConfig.java:309	
+floci-gcp.services.billingbudgets.enabled	FLOCI_GCP_SERVICES_BILLINGBUDGETS_ENABLED	boolean	true	true @ application.yml:239	src/main/java/io/floci/gcp/config/EmulatorConfig.java:314	
+floci-gcp.services.clouddns.enabled	FLOCI_GCP_SERVICES_CLOUDDNS_ENABLED	boolean	true	true @ application.yml:241	src/main/java/io/floci/gcp/config/EmulatorConfig.java:319	
+floci-gcp.services.firebaseauth.enabled	FLOCI_GCP_SERVICES_FIREBASEAUTH_ENABLED	boolean	true	true @ application.yml:243	src/main/java/io/floci/gcp/config/EmulatorConfig.java:252	
+floci-gcp.services.bigquery.enabled	FLOCI_GCP_SERVICES_BIGQUERY_ENABLED	boolean	true	true @ application.yml:180	src/main/java/io/floci/gcp/config/EmulatorConfig.java:257	
+floci-gcp.services.bigquery.mock	FLOCI_GCP_SERVICES_BIGQUERY_MOCK	boolean	false	false @ application.yml:181	src/main/java/io/floci/gcp/config/EmulatorConfig.java:261	
+floci-gcp.services.bigquery.upload-session-idle-timeout-seconds	FLOCI_GCP_SERVICES_BIGQUERY_UPLOAD_SESSION_IDLE_TIMEOUT_SECONDS	long	604800	604800 @ application.yml:182	src/main/java/io/floci/gcp/config/EmulatorConfig.java:269	
+floci-gcp.services.bigquery.upload-session-sweep-interval-seconds	FLOCI_GCP_SERVICES_BIGQUERY_UPLOAD_SESSION_SWEEP_INTERVAL_SECONDS	long	3600	3600 @ application.yml:183	src/main/java/io/floci/gcp/config/EmulatorConfig.java:273	
+floci-gcp.services.bigquery.duck.url	FLOCI_GCP_SERVICES_BIGQUERY_DUCK_URL	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:280	
+floci-gcp.services.bigquery.duck.callback-url	FLOCI_GCP_SERVICES_BIGQUERY_DUCK_CALLBACK_URL	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:287	
+floci-gcp.services.bigquery.duck.token	FLOCI_GCP_SERVICES_BIGQUERY_DUCK_TOKEN	Optional<String>			src/main/java/io/floci/gcp/config/EmulatorConfig.java:296	
+floci-gcp.services.bigquery.duck.default-image	FLOCI_GCP_SERVICES_BIGQUERY_DUCK_DEFAULT_IMAGE	String	floci/floci-duck:1.1.0	floci/floci-duck:1.1.0 @ application.yml:185	src/main/java/io/floci/gcp/config/EmulatorConfig.java:299	
+floci-gcp.locations.strict	FLOCI_GCP_LOCATIONS_STRICT	boolean	false	false @ application.yml:77	src/main/java/io/floci/gcp/config/EmulatorConfig.java:81	

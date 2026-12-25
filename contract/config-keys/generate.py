@@ -42,6 +42,7 @@ class Repo:
         self.path = path
         self.ref = ref
         self._cache = {}
+        self.revision = self.git("rev-parse", ref + "^{commit}").stdout.strip()
 
     def git(self, *args, check=True):
         res = subprocess.run(["git", "-C", self.path, *args], capture_output=True, text=True)
@@ -50,15 +51,15 @@ class Repo:
         return res
 
     def sha(self):
-        return self.git("rev-parse", self.ref).stdout.strip()
+        return self.revision
 
     def show(self, path):
         if path not in self._cache:
-            self._cache[path] = self.git("show", f"{self.ref}:{path}").stdout
+            self._cache[path] = self.git("show", f"{self.revision}:{path}").stdout
         return self._cache[path]
 
     def grep_files(self, pattern, *pathspec):
-        res = self.git("grep", "-l", "-E", pattern, self.ref, "--", *pathspec, check=False)
+        res = self.git("grep", "-l", "-E", pattern, self.revision, "--", *pathspec, check=False)
         out = []
         for line in res.stdout.splitlines():
             out.append(line.split(":", 1)[1])
@@ -66,7 +67,7 @@ class Repo:
 
     def grep_lines(self, pattern, *pathspec):
         """Returns (path, line_no, text) for each match of an extended regex."""
-        res = self.git("grep", "-n", "-E", pattern, self.ref, "--", *pathspec, check=False)
+        res = self.git("grep", "-n", "-E", pattern, self.revision, "--", *pathspec, check=False)
         out = []
         for line in res.stdout.splitlines():
             _, path, no, text = line.split(":", 3)
@@ -467,7 +468,12 @@ class Model:
             st = self.resolve(sup, iface.parent or iface)
             if st is not None and st.kind == "interface":
                 out.extend(self.all_methods(st, seen))
-        return out + [(iface, m) for m in iface.methods]
+            elif st is None:
+                raise ValueError(f"unresolved inherited interface {sup} in {iface.file}")
+        # A covariant group or a redeclared default replaces the inherited method.
+        methods = {m.name: (owner, m) for owner, m in out}
+        methods.update({m.name: (iface, m) for m in iface.methods})
+        return list(methods.values())
 
     def walk(self, iface, path, out, flags=(), stack=()):
         if iface.qualname in stack:
@@ -533,11 +539,37 @@ class Model:
         out.append(Key(base, t, default, owner.file, m.line, flags))
 
 
+def legacy_aliases(repo, core):
+    """Read shared aliases and the service-loaded emulator identity from pinned source."""
+    provider = repo.show("src/main/resources/META-INF/services/io.floci.core.identity.EmulatorIdentity")
+    names = [line.split("#", 1)[0].strip() for line in provider.splitlines()]
+    names = [name for name in names if name]
+    if len(names) != 1:
+        raise SystemExit("expected exactly one EmulatorIdentity provider")
+    source = core.show("runtime/src/main/java/io/floci/core/config/LegacyKey.java")
+    source += "\n" + repo.show("src/main/java/" + names[0].replace(".", "/") + ".java")
+    pattern = r'new LegacyKey\(\s*"([^"\n]+)"\s*,\s*"([^"\n]+)"(?:\s*,\s*(?:LegacyKey\.)?Conversion\.([A-Z_]+))?\s*\)'
+    return sorted(set((old, new, conversion or "NONE")
+                      for old, new, conversion in re.findall(pattern, source)))
+
+
 def load_emulator(root, emu, ref):
     repo_dir, pkg, env_prefix = EMULATORS[emu]
     repo = Repo(os.path.join(root, repo_dir), ref)
     files = repo.grep_files(r"@ConfigMapping", "src/main/java")
+    pom = repo.show("pom.xml")
+    version = re.search(r"<floci-core.version>([^<]+)</floci-core.version>", pom)
+    if not version or not re.fullmatch(r"\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?", version[1]):
+        raise SystemExit(f"{emu}: expected a concrete floci-core.version in pom.xml")
+    core = Repo(os.path.join(root, "floci-core"), "v" + version[1])
+    core_files = core.grep_files(r"public interface", "runtime/src/main/java/io/floci/core/config")
+    if not core_files:
+        raise SystemExit(f"{emu}: core {core.ref} has no configuration source")
+    repo.core_metadata = (version[1], core.ref, core.sha())
+    repo.legacy_aliases = legacy_aliases(repo, core)
     types = []
+    for f in sorted(core_files):
+        types.extend(parse_file(core.show(f), f"floci-core@{core.ref}/{f}"))
     for f in sorted(files):
         types.extend(parse_file(repo.show(f), f))
     model = Model(types)
@@ -548,8 +580,9 @@ def load_emulator(root, emu, ref):
         for t in list(model.types):
             if t.kind != "interface":
                 continue
-            for m in t.methods:
-                for name in re.findall(r"[A-Z][\w]*", m.type):
+            references = list(t.extends) + [m.type for m in t.methods]
+            for reference in references:
+                for name in re.findall(r"[A-Z][\w]*", reference):
                     if name in JAVA_LEAF_TYPES:
                         continue
                     if model.resolve(name, t) is None:
@@ -575,6 +608,10 @@ def load_emulator(root, emu, ref):
         model.walk(r, "", out)
         prefixes.append(r.config_prefix)
         keys.extend((r.config_prefix, k) for k in out)
+    for t in model.types:
+        for parent in t.extends:
+            if model.resolve(parent, t) is None:
+                raise SystemExit(f"{emu}: unresolved inherited config interface {parent} in {t.file}")
     return repo, model, prefixes, keys, env_prefix
 
 
@@ -738,6 +775,7 @@ def inventory(root, emu, ref):
         "repo": repo, "sha": repo.sha(), "prefixes": prefixes, "env_prefix": env_prefix,
         "entries": entries, "by_rel": {e.rel: e for e in entries},
         "unknown_yml": unknown_yml, "warnings": model.warnings,
+        "core": repo.core_metadata, "aliases": repo.legacy_aliases,
     }
 
 
@@ -803,261 +841,50 @@ PG = "src/main/java/io/floci/gcp"
 PO = "src/main/java/io/floci/oci"
 YML = "src/main/resources/application.yml"
 
-SECTIONS = [
-    ("Base and edge", [
-        ("port", DECIDED, {"aws": K("port"), "az": K("port"), "gcp": K("port"), "oci": K("port")},
-         "`FlociCoreConfig.port()`. Per-emulator default; the interceptor maps nothing. "
-         "Each `application.yml` feeds it to `quarkus.http.port`."),
-        ("hostname", DECIDED, {e: K("hostname") for e in EMU_ORDER},
-         "`FlociCoreConfig.hostname()`. Also read before CDI by each `TlsConfigSource` (SANs)."),
-        ("base-url", DECIDED, {e: K("base-url") for e in EMU_ORDER},
-         "Needed by core for `effectiveBaseUrl()` and read by every `TlsConfigSource`. "
-         "Behavior differs: aws and oci switch the scheme to https when TLS is on, az and gcp do not "
-         "(az has a separate https helper). A `FlociCoreConfig` member next to `hostname()`."),
-        ("max-request-size", DECIDED,
-         {"aws": K("protocols.max-request-size"),
-          "az": H(YML, r"max-body-size: *2G", "`quarkus.http.limits.max-body-size: 2G` set directly"),
-          "gcp": K("max-request-size"), "oci": K("max-request-size")},
-         "Request body limit in MB, fed to `quarkus.http.limits.max-body-size`. aws moved it from the root "
-         "to `protocols.` and keeps `floci.max-request-size` as a legacy alias in "
-         "`FlociConfigRelocationsInterceptor`. The root key is canonical (gcp and oci need no alias), which "
-         "reverses that move: `protocols.max-request-size` becomes aws's legacy key. Defaults differ: "
-         "2048 (aws, oci), 512 (gcp), 2 GB hard-coded (az)."),
-        ("security.extra-cors-allowed-origins", DECIDED,
-         {"aws": K("security.extra-cors-allowed-origins"), "oci": K("security.extra-cors-allowed-origins"),
-          "az": H(YML, r"origins: /\.\*/", "Quarkus CORS (`quarkus.http.cors`), permissive")},
-         "`GlobalCorsFilter` exists in aws and oci. az uses Quarkus's own CORS filter instead; gcp has "
-         "per-service CORS filters only (GCS, Firebase Auth)."),
-        ("security.extra-cors-allowed-headers", DECIDED,
-         {"aws": K("security.extra-cors-allowed-headers"), "oci": K("security.extra-cors-allowed-headers")}, ""),
-        ("security.extra-cors-expose-headers", DECIDED,
-         {"aws": K("security.extra-cors-expose-headers"), "oci": K("security.extra-cors-expose-headers")}, ""),
-        ("security.disable-cors-headers", DECIDED,
-         {"aws": K("security.disable-cors-headers"), "oci": K("security.disable-cors-headers")}, ""),
-        ("security.cors-allow-private-network", DECIDED,
-         {"aws": K("security.cors-allow-private-network"), "oci": K("security.cors-allow-private-network")}, ""),
-        ("security.allow-unsafe-network-exposure", TIER3,
-         {"aws": K("security.allow-unsafe-network-exposure")},
-         "`NetworkExposureGuard`. The aws compat image sets it to true (`docker/Dockerfile.compat`)."),
-        ("security.allow-private-jwt-targets", STAYS, {"aws": K("security.allow-private-jwt-targets")},
-         "API Gateway JWT authorizer setting."),
-        ("request-log.enabled", TIER3, {"aws": K("request-log.enabled")}, "`RequestLogFilter`."),
-        ("request-log.file", TIER3, {"aws": K("request-log.file")}, ""),
-    ]),
-    ("Docker", [
-        ("docker.docker-host", SAME, {e: K("docker.docker-host") for e in EMU_ORDER},
-         "az's `TlsConfigSource` also reads it before CDI."),
-        ("docker.host-override", DECIDED,
-         {"aws": K("docker.host-override"),
-          "az": K("services.functions.docker-host-override"),
-          "gcp": H(f"{PG}/core/common/docker/DockerHostResolver.java", r'HOST_DOCKER_INTERNAL = ',
-                   "no override; `host.docker.internal` or `172.17.0.1` chosen in code"),
-          "oci": K("docker.host-override")},
-         "OCI's location is canonical, and aws has it since #10025. aws still reads its old key, "
-         "`services.lambda.docker-host-override` (used for every sidecar, not only Lambda), as a deprecated "
-         "alias in `EmulatorConfig.effectiveDockerHostOverride()`. gcp gains the key with core."),
-        ("services.lambda.docker-host-override", LEGACY, {"aws": K("services.lambda.docker-host-override")},
-         "aws's old key for `docker.host-override`, still read with a one-time deprecation warning."),
-        ("docker.endpoint-mode", DECIDED, {"az": K("docker.endpoint-mode"), "oci": K("docker.endpoint-mode")},
-         "New for aws and gcp. Enum `DockerEndpointMode` (`auto`, `published`) in both az and oci."),
-        ("docker.log-max-size", SAME, {e: K("docker.log-max-size") for e in EMU_ORDER}, ""),
-        ("docker.log-max-file", SAME, {e: K("docker.log-max-file") for e in EMU_ORDER},
-         "A String holding a number, in all four."),
-        ("docker.docker-config-path", SAME, {e: K("docker.docker-config-path") for e in EMU_ORDER}, ""),
-        ("docker.resource-namespace", SAME, {e: K("docker.resource-namespace") for e in EMU_ORDER},
-         "aws's `HostDefaultsConfigSource` (ordinal 260) sets `host-${floci.port}` for a native binary run "
-         "outside a container; the others have no such default."),
-        ("docker.registry-credentials[*].server", SAME,
-         {e: K("docker.registry-credentials[*].server") for e in EMU_ORDER},
-         "A List of groups. aws puts `@WithDefault(\"\")` on the list."),
-        ("docker.registry-credentials[*].username", SAME,
-         {e: K("docker.registry-credentials[*].username") for e in EMU_ORDER}, ""),
-        ("docker.registry-credentials[*].password", SAME,
-         {e: K("docker.registry-credentials[*].password") for e in EMU_ORDER}, ""),
-        ("docker.image-registry-base", SAME,
-         {"aws": K("docker.image-registry-base"), "gcp": K("docker.image-registry-base"),
-          "oci": K("docker.image-registry-base")},
-         "Missing in az (a deferred stub in the az docker convergence)."),
-        ("docker.api-timeout", DECIDED,
-         {"aws": K("docker.api-timeout-seconds"), "gcp": K("docker.api-timeout")},
-         "Same setting, different name, type and default: aws `int` seconds (300), gcp `Duration` (30s). "
-         "A `Duration`, like `storage.hybrid.flush-interval` (no unit suffix); "
-         "aws's key becomes legacy and needs a seconds-to-Duration conversion in the interceptor."),
-        ("docker.connect-timeout", DECIDED, {"aws": K("docker.connect-timeout")},
-         "New in aws #10132: `DockerClientProducer`'s connect timeout, hard-coded to 30 s before. A `Duration` "
-         "from the start, per the units decision, so no legacy alias. Core takes it with `DockerClientProducer` "
-         "; the other three have no key."),
-        ("docker.image-pull-timeout-seconds", SAME,
-         {"aws": K("docker.image-pull-timeout-seconds"), "oci": K("docker.image-pull-timeout-seconds")}, ""),
-        ("docker.network", DECIDED, {e: K("services.docker-network") for e in EMU_ORDER},
-         "The shared network for every sidecar. Moves next to the other `docker.*` keys because core's "
-         "container builder owns it; `services.docker-network` (the same key in all four) becomes a legacy "
-         "alias in every emulator. Per-service `services.<svc>.docker-network` overrides stay per emulator."),
-        ("docker.allow-ssh-host", TIER3, {"aws": K("docker.allow-ssh-host")}, "`SshDockerEndpoint`."),
-        ("docker.max-connections", TIER3, {"aws": K("docker.max-connections")}, "`FlociDockerHttpClient`."),
-        ("docker.streaming-max-connections", TIER3, {"aws": K("docker.streaming-max-connections")}, ""),
-        ("docker.connection-request-timeout-seconds", TIER3,
-         {"aws": K("docker.connection-request-timeout-seconds")}, ""),
-        ("docker.pool-gauge-interval-seconds", TIER3, {"aws": K("docker.pool-gauge-interval-seconds")}, ""),
-        ("docker.breaker-failure-threshold", TIER3, {"aws": K("docker.breaker-failure-threshold")},
-         "`DockerCircuitBreaker`."),
-        ("docker.breaker-probe-interval-seconds", TIER3, {"aws": K("docker.breaker-probe-interval-seconds")}, ""),
-        ("docker.max-concurrent-launches", TIER3, {"aws": K("docker.max-concurrent-launches")},
-         "`LaunchBulkheadDockerHttpClient`."),
-        ("docker.events-exit-detection", TIER3, {"aws": K("docker.events-exit-detection")},
-         "`DockerExitEvents`."),
-        ("docker.service-max-containers.*", TIER3, {"aws": K("docker.service-max-containers.*")},
-         "`Map<String, Integer>`."),
-        ("docker.log-poll-interval-millis", TIER3, {"aws": K("docker.log-poll-interval-millis")}, ""),
-        ("docker.log-driver-mode", TIER3, {"aws": K("docker.log-driver-mode")}, ""),
-        ("docker.log-driver-host", TIER3, {"aws": K("docker.log-driver-host")}, ""),
-        ("docker.log-driver-port", TIER3, {"aws": K("docker.log-driver-port")}, ""),
-        ("docker.extra-labels[*].key", TIER3, {"aws": K("docker.extra-labels[*].key")},
-         "A List of groups with `@WithDefault(\"\")`. Likely core once the shared `io.floci.*` label constants move."),
-        ("docker.extra-labels[*].value", TIER3, {"aws": K("docker.extra-labels[*].value")}, ""),
-    ]),
-    ("Storage", [
-        ("storage.mode", SAME, {e: K("storage.mode") for e in EMU_ORDER},
-         "`memory` in all four (aws changed its declared default from `hybrid` to `memory`)."),
-        ("storage.persistent-path", SAME, {e: K("storage.persistent-path") for e in EMU_ORDER},
-         "Every image sets `<PREFIX>STORAGE_PERSISTENT_PATH=/app/data` (`docker/Dockerfile*`). aws's "
-         "`HostDefaultsConfigSource` uses a per-user data directory for a native binary outside a container. "
-         "Read before CDI by every `TlsConfigSource` (aws falls back to `HostDataDir`, the others to `./data`)."),
-        ("storage.host-persistent-path", SAME, {e: K("storage.host-persistent-path") for e in EMU_ORDER},
-         "Declared defaults differ (`${<prefix>.storage.persistent-path}` in aws, az, oci; `./data` in gcp), "
-         "but aws, az and oci set `./data` in `application.yml`, so the effective default is `./data` in all "
-         "four. aws's `HostDefaultsConfigSource` makes it follow `storage.persistent-path` for a native binary "
-         "outside a container. A core default written as an expression must use the emulator prefix."),
-        ("storage.prune-volumes-on-delete", SAME, {e: K("storage.prune-volumes-on-delete") for e in EMU_ORDER}, ""),
-        ("storage.wal.compaction-interval-ms", SAME, {e: K("storage.wal.compaction-interval-ms") for e in EMU_ORDER},
-         "Kept with its `-ms` suffix: the key review renames time keys to `Duration` only where the emulators "
-         "already differ, and this one is identical in all four."),
-        ("storage.hybrid.flush-interval", DECIDED,
-         {"aws": H(f"{PA}/core/common/ServiceConfigAccess.java", r"\.orElse\(5000L\)",
-                   "5000 ms fallback for services without a flush key"),
-          "az": K("storage.hybrid.flush-interval-ms"),
-          "gcp": H(f"{PG}/core/common/ServiceDescriptor.java", r"storageFlushIntervalMs = 5000",
-                   "5000 ms per service unless its descriptor sets one"),
-          "oci": H(f"{PO}/core/common/ServiceConfigAccess.java", r"DEFAULT_FLUSH_INTERVAL_MS = ",
-                   "5000 ms fallback for services without a map entry")},
-         "Only az has a global key (`long` ms); canonical is unit-free, so presumably a `Duration`. In az the "
-         "global value is reached only for a service missing from `storage.services` (each named service "
-         "group has its own `@WithDefault(\"5000\")`)."),
-        ("storage.services.*.mode", DECIDED,
-         {"aws": K("storage.services.*.mode"), "az": K("storage.services.*.mode"), "oci": K("storage.services.*.mode")},
-         "Per-service mode override. Same key shape in aws, az, oci, but aws and az declare a fixed group per "
-         "service while oci uses `Map<String, ServiceStorageConfig>`. Core takes oci's Map shape, "
-         "which accepts the aws and az keys unchanged. Caveat: from an env var SmallRye cannot tell where a "
-         "dashed Map key ends (`FLOCI_AZ_STORAGE_SERVICES_KEY_VAULT_MODE`), so each dashed service key must also "
-         "appear in `application.yml`, as aws already does for `resource-groups` with a `${FLOCI_...}` "
-         "expression. gcp has no per-service override. aws's `application.yml` sets `resourceexplorer2` to "
-         "`hybrid`."),
-        ("storage.services.*.flush-interval", DECIDED,
-         {"aws": K("storage.services.*.flush-interval-ms"), "az": K("storage.services.*.flush-interval-ms"),
-          "oci": K("storage.services.*.flush-interval-ms")},
-         "A `Duration`, unit-free like `storage.hybrid.flush-interval`, with the `-ms` keys legacy (a pattern "
-         "alias that converts milliseconds). "
-         "aws defaults differ: `cloudwatchlogs` 15000, and several aws services have no flush key at all "
-         "(they get the 5000 ms fallback)."),
-        ("storage.services.dynamodb.item-layout", STAYS, {"aws": K("storage.services.dynamodb.item-layout")},
-         "DynamoDB-specific."),
-        ("storage.services.dynamodb.item-shards", STAYS, {"aws": K("storage.services.dynamodb.item-shards")}, ""),
-        ("storage.efs.*", STAYS,
-         {"aws": K("storage.efs.*")}, "EFS-specific (`owner-uid`, `owner-gid`, `root-permissions`, `init-image`, "
-         "`mount-user`, `mount-group-add`)."),
-    ]),
-    ("DNS", [
-        ("dns.extra-suffixes", SAME, {e: K("dns.extra-suffixes") for e in EMU_ORDER}, ""),
-        ("dns.container-fallback-enabled", SAME, {e: K("dns.container-fallback-enabled") for e in EMU_ORDER}, ""),
-        ("dns.container-fallback-servers", SAME, {e: K("dns.container-fallback-servers") for e in EMU_ORDER}, ""),
-        ("dns.host-port", SAME, {"aws": K("dns.host-port"), "oci": K("dns.host-port")}, ""),
-        ("dns.bridge-listener-enabled", DECIDED, {"aws": K("dns.bridge-listener-enabled")},
-         "aws only, but cloud-neutral and part of the aws `EmbeddedDnsServer` that is core's base, so a core "
-         "key under its current name."),
-        ("dns.spoof-aws-endpoints", STAYS, {"aws": K("dns.spoof-aws-endpoints")},
-         "AWS-specific, so it stays per emulator. Also read before CDI by aws's "
-         "`TlsConfigSource`."),
-        ("(wildcard domain)", CONST,
-         {"aws": H(f"{PA}/core/common/dns/EmbeddedDnsServer.java", r'DEFAULT_SUFFIX = "', "`localhost.floci.io`"),
-          "az": H(f"{PZ}/core/dns/EmbeddedDnsServer.java", r'DEFAULT_SUFFIX = "', "`localhost.floci.io`"),
-          "gcp": H(f"{PG}/core/common/dns/EmbeddedDnsServer.java", r'DEFAULT_SUFFIX = "', "`localhost.floci.io`"),
-          "oci": H(f"{PO}/core/common/dns/EmbeddedDnsServer.java", r'DEFAULT_SUFFIX = "', "`localhost.floci.io`")},
-         "Settled as `localhost.floci.io` for all four; not a key. az now uses it in DNS and in its SANs, and "
-         "keeps `localhost.floci-az.io` as a legacy SAN (az `TlsConfigSource` `LEGACY_WILDCARD_DOMAIN`). "
-         "Besides aws, oci also answers `localhost.localstack.cloud` (oci `EmbeddedDnsServer` "
-         "`LOCALSTACK_SUFFIX`), although LocalStack compatibility is meant to be aws-only."),
-    ]),
-    ("TLS", [
-        ("tls.enabled", SAME, {e: K("tls.enabled") for e in EMU_ORDER},
-         "All TLS keys are also read before CDI by each `TlsConfigSource` with hard-coded `<prefix>.tls.*` "
-         "names, so the legacy-key interceptor must be in place before that `ConfigSource` runs, or "
-         "`TlsConfigSource` must resolve aliases itself."),
-        ("tls.cert-path", SAME, {e: K("tls.cert-path") for e in EMU_ORDER}, ""),
-        ("tls.key-path", SAME, {e: K("tls.key-path") for e in EMU_ORDER}, ""),
-        ("tls.self-signed", SAME, {e: K("tls.self-signed") for e in EMU_ORDER}, ""),
-        ("tls.https-port", DECIDED,
-         {"aws": K("tls.aws-https-port"), "az": K("tls.https-port"), "gcp": K("tls.https-port"),
-          "oci": K("tls.https-port")}, "Same type and default (443) everywhere; only aws's name differs."),
-        ("tls.extra-ca-path", DECIDED, {"aws": K("tls.extra-ca-path")}, "aws only today; a core key."),
-        ("tls.ca-cert-path", DECIDED, {"az": K("tls.ca-cert-path")},
-         "Azure's user-supplied CA to sign with (merged into core's TLS); not extra trust."),
-        ("tls.ca-key-path", DECIDED, {"az": K("tls.ca-key-path")}, ""),
-        ("tls.public-hosts", DECIDED, {"az": K("tls.public-hosts")}, "Merged into core's TLS from Azure."),
-        ("tls.backend-http-port` / `tls.backend-https-port", DECIDED,
-         {"aws": H(f"{PA}/config/TlsConfigSource.java", r"HTTP_INTERNAL_PORT = ", "4510 / 4511"),
-          "az": H(f"{PZ}/core/tls/TlsConfigSource.java", r"HTTP_INTERNAL_PORT += ", "4570 / 4571"),
-          "gcp": H(f"{PG}/core/tls/TlsConfigSource.java", r"HTTP_INTERNAL_PORT += ", "4580 / 4581"),
-          "oci": H(f"{PO}/config/TlsConfigSource.java", r'"quarkus.http.port", "4510"', "4510 / 4511")},
-         "Internal HTTP and HTTPS ports behind the TLS proxy. Hard-coded everywhere. gcp uses 4580/4581 and "
-         "oci reuses aws's 4510/4511 (oci also repeats them in `TlsProxyServer`), so aws and oci collide when "
-         "both run natively on one host with TLS on. Two `int` keys with per-emulator defaults (aws 4510/4511, "
-         "az 4570/4571, gcp 4580/4581); oci moves to 4590/4591 to stop the collision."),
-        ("(TLS certificate file names)", DECIDED,
-         {"aws": H(f"{PA}/config/TlsConfigSource.java", r'SERVER_CERT_NAME = "', "`floci-server.*`, `floci-root-ca.*`"),
-          "az": H(f"{PZ}/core/tls/TlsConfigSource.java", r'SELF_SIGNED_CERT_NAME += "', "`floci-az-selfsigned*`, `floci-az-user-ca-issued.*`"),
-          "gcp": H(f"{PG}/core/tls/TlsConfigSource.java", r'SELF_SIGNED_CERT_NAME += "', "`floci-gcp-selfsigned.*`"),
-          "oci": H(f"{PO}/config/TlsConfigSource.java", r'SELF_SIGNED_CERT_NAME = "', "`floci-selfsigned.*`")},
-         "Certificate file names under `<persistent-path>/tls`, a known core seam. Not a user key: a fixed "
-         "`EmulatorIdentity` value holding each emulator's current names, so stored certificates keep loading."),
-    ]),
-    ("Init hooks", [
-        ("init-hooks.dir", DECIDED,
-         {"aws": K("init-hooks.dir"),
-          "gcp": H(f"{PG}/lifecycle/inithook/InitializationHook.java", r'"/etc/floci-gcp/init/boot\.d"',
-                   "`/etc/floci-gcp/init`"),
-          "oci": H(f"{PO}/lifecycle/inithook/InitializationHook.java", r'"/etc/floci-oci/init/boot\.d"',
-                   "`/etc/floci-oci/init`")},
-         "New for gcp and oci, defaulting to today's paths. aws also always reads `/etc/localstack/init` "
-         "(`InitializationHook.COMPAT_ROOT`), a LocalStack hook only aws turns on. az has no init hooks yet "
-         "(it gains them with core)."),
-        ("init-hooks.shell-executable", SAME,
-         {"aws": K("init-hooks.shell-executable"), "gcp": K("init-hooks.shell-executable"),
-          "oci": K("init-hooks.shell-executable")}, ""),
-        ("init-hooks.shutdown-grace-period-seconds", SAME,
-         {"aws": K("init-hooks.shutdown-grace-period-seconds"), "gcp": K("init-hooks.shutdown-grace-period-seconds"),
-          "oci": K("init-hooks.shutdown-grace-period-seconds")}, ""),
-        ("init-hooks.timeout-seconds", SAME,
-         {"aws": K("init-hooks.timeout-seconds"), "gcp": K("init-hooks.timeout-seconds"),
-          "oci": K("init-hooks.timeout-seconds")}, ""),
-    ]),
-    ("Jackson", [
-        ("jackson.max-string-length", DECIDED,
-         {"aws": H(f"{PA}/core/common/JacksonConfig.java", r"LARGE_PAYLOAD_MAX_STRING_LENGTH = ", "100,000,000"),
-          "az": H(f"{PZ}/core/JacksonConfig.java", r"MAX_STRING_LENGTH = ", "512 * 1024 * 1024 (536,870,912)"),
-          "gcp": H(f"{PG}/core/common/JacksonConfig.java", r"MAX_STRING_LENGTH = ", "100,000,000"),
-          "oci": H(f"{PO}/core/common/JacksonConfig.java", r"MAX_STRING_LENGTH = ", "100,000,000")},
-         "Hard-coded in all four. \"100 MB\" is decimal (10^8) while az's \"512 MB\" is binary (2^29). In aws "
-         "it applies only to the large-payload mappers; aws's other mappers keep Jackson 2's 20,000,000 "
-         "(`JACKSON2_MAX_STRING_LENGTH`). aws and az are on Jackson 3 (`tools.jackson`), gcp and oci still on "
-         "Jackson 2 (`com.fasterxml.jackson`)."),
-        ("(max nesting depth)", CONST,
-         {"aws": H(f"{PA}/core/common/JacksonConfig.java", r"JACKSON2_MAX_NESTING_DEPTH = ", "1000"),
-          "az": H(f"{PZ}/core/JacksonConfig.java", r"JACKSON2_MAX_NESTING_DEPTH = ", "1000"),
-          "gcp": H(f"{PG}/core/common/JacksonConfig.java", r"StreamReadConstraints\.builder\(\)", "Jackson 2 default (1000)"),
-          "oci": H(f"{PO}/core/common/JacksonConfig.java", r"StreamReadConstraints\.builder\(\)", "Jackson 2 default (1000)")},
-         "Core fixes it at 1000 (Azure's `JacksonConfig`); not a key."),
-    ]),
-]
+# These notes describe current contracts; keys and defaults come from pinned source.
+NOTES = {
+    "docker.network": "Shared sidecar network. services.docker-network remains a deprecated alias; per-service network overrides stay emulator-owned.",
+    "docker.api-timeout": "Duration; AWS keeps api-timeout-seconds as a seconds-to-duration alias. Docker transport validation and retry budgets remain emulator-owned.",
+    "docker.host-override": "Canonical override; AWS's former Lambda key and Azure's Functions key remain aliases.",
+    "storage.services.*.flush-interval": "Per-service Duration overrides stay in each emulator. The former millisecond keys remain conversion aliases where declared.",
+    "storage.hybrid.flush-interval": "Shared fallback Duration for stores without a per-service interval. AWS always supplies a per-service interval (5000 ms fallback), so this global value does not change AWS store timing. Azure also accepts storage.hybrid.flush-interval-ms.",
+    "jackson.max-string-length": "Jackson string-length limit (not the HTTP request-body size). 100,000,000 by default; Azure overrides it to 536,870,912. Used by the Quarkus-managed mapper and configured large-payload builders, not every standalone mapper. AWS ordinary mapper builders retain 20,000,000. Changing configuration after a mapper is built does not rebuild it.",
+    "tls.https-port": "Canonical public HTTPS port; AWS still accepts tls.aws-https-port.",
+    "init-hooks.dir": "An unset directory uses the emulator identity's default root; only AWS also searches the LocalStack compatibility root.",
+}
+
+
+def sections(invs):
+    """Inventory all current core-group keys, collapsing fixed per-service groups to patterns."""
+    groups = {}
+    for inv in invs.values():
+        for entry in inv["entries"]:
+            if not is_core_relevant(entry.rel):
+                continue
+            key = re.sub(r"^storage\.services\.[^.]+\.(mode|flush-interval)$",
+                         r"storage.services.*.\1", entry.rel)
+            group = key.split(".", 1)[0] if "." in key else "Base and edge"
+            groups.setdefault(group, set()).add(key)
+    for title in sorted(groups, key=lambda name: (name != "Base and edge", name)):
+        rows = []
+        for key in sorted(groups[title]):
+            srcs = {emu: K(key) for emu, inv in invs.items() if resolve_k(inv, K(key))}
+            rows.append((key, "current key", srcs, NOTES.get(key, "")))
+        yield title, rows
+
+
+def render_aliases(invs):
+    out = ["# Accepted legacy configuration keys", "",
+           "Generated from the pinned core shared aliases and each emulator's identity provider.", "",
+           "Names are relative to the property prefix. Canonical settings win at equal source priority; a higher-priority legacy setting can override a lower-priority bundled/default value. Expressions are expanded before numeric unit conversion. Environment spelling follows SmallRye conventions; wildcard map segments need a matching property name in another source when ambiguous.", "",
+           "| Emulator | Legacy key | Legacy environment | Canonical key | Canonical environment | Conversion |",
+           "|---|---|---|---|---|---|"]
+    for emu, inv in invs.items():
+        for old, new, conversion in inv["aliases"]:
+            out.append("| " + " | ".join([emu, f"`{old}`", f"`{env_name(inv['env_prefix'], old)}`",
+                                         f"`{new}`", f"`{env_name(inv['env_prefix'], new)}`", conversion]) + " |")
+    return "\n".join(out) + "\n"
+
 
 CORE_ROOTS = {"port", "hostname", "base-url", "max-request-size", "protocols.max-request-size",
               "services.docker-network", "services.lambda.docker-host-override",
@@ -1155,9 +982,9 @@ def render_mapping(invs):
     out = []
     used = {e: set() for e in EMU_ORDER}
     counts = {}
-    for title, rows in SECTIONS:
+    for title, rows in sections(invs):
         out.append(f"### {title}\n")
-        out.append("| Canonical (core) | aws (`floci.`) | az (`floci-az.`) | gcp (`floci-gcp.`) | oci (`floci-oci.`) | Notes |")
+        out.append("| Current configuration key | aws (`floci.`) | az (`floci-az.`) | gcp (`floci-gcp.`) | oci (`floci-oci.`) | Notes |")
         out.append("|---|---|---|---|---|---|")
         for canonical, status, srcs, note in rows:
             counts[status] = counts.get(status, 0) + 1
@@ -1200,10 +1027,10 @@ def render_mapping(invs):
 def render_core_relevant(invs):
     out = ["# Core-relevant config keys per emulator",
            "",
-           "Generated by `generate.py`; do not edit. Keys of the groups floci-core will own (docker, storage, "
+           "Generated by `generate.py`; do not edit. Keys in the shared and emulator-owned configuration groups (docker, storage, "
            "dns, tls, init-hooks, jackson, the edge settings `port`, `hostname`, `base-url`, the request size "
            "limit, CORS and request log, the shared Docker network and the Docker host override), as declared "
-           "on origin/main. The full inventory is in `dumps/`.", ""]
+           "at the pinned emulator refs, including inherited groups from each declared core version. The full inventory is in `dumps/`.", ""]
     for emu in EMU_ORDER:
         inv = invs[emu]
         rows = [e for e in inv["entries"] if is_core_relevant(e.rel)]
@@ -1234,6 +1061,7 @@ def build(root, ref):
     for emu in EMU_ORDER:
         files[f"dumps/{emu}.tsv"] = render_dump(emu, invs[emu])
     files["core-relevant.md"] = render_core_relevant(invs) + "\n"
+    files["legacy-keys.md"] = render_aliases(invs)
     mapping, summary = render_mapping(invs)
     counts = ", ".join(f"{emu} {len(invs[emu]['entries'])}" for emu in EMU_ORDER)
     gen = (f"{BEGIN}\n\nKeys per emulator on `{ref}`: {counts}. Rows: {summary}.\n\n{mapping}\n{END}")
@@ -1246,6 +1074,8 @@ def build(root, ref):
     else:
         files["config-keys.md"] = current.rstrip("\n") + "\n\n" + gen + "\n"
     refs = "".join(f"floci-{emu}\t{ref}\t{invs[emu]['sha']}\n" for emu in EMU_ORDER)
+    refs += "".join(f"floci-core/{emu}\t{invs[emu]['core'][1]}\t{invs[emu]['core'][2]}\n"
+                    for emu in EMU_ORDER)
     return files, refs
 
 
@@ -1285,6 +1115,7 @@ def main():
     ap.add_argument("--strict", action="store_true", help="with --check, also compare line numbers")
     args = ap.parse_args()
     if args.fetch:
+        Repo(os.path.join(args.root, "floci-core"), "HEAD").git("fetch", "-q", "--tags", "origin")
         for emu in EMU_ORDER:
             Repo(os.path.join(args.root, EMULATORS[emu][0]), args.ref).git("fetch", "-q", "origin")
     files, refs = build(args.root, args.ref)

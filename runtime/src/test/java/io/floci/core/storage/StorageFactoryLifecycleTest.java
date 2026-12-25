@@ -7,9 +7,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.core.type.TypeReference;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -550,6 +553,72 @@ class StorageFactoryLifecycleTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void resetRefusesWhileAnotherEmulatorHoldsTheDirectory(boolean symlink) throws IOException {
+        Path unopened = tempDir.resolve("unopened.json");
+        Files.writeString(unopened, "{\"stale\":\"value\"}");
+        Path lockFile = tempDir.resolve(".floci-gcp.lock");
+        if (symlink) {
+            Files.createSymbolicLink(lockFile, Files.createFile(tempDir.resolve("lock-target")));
+        }
+        StorageFactory factory = newFactory("persistent");
+        try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             FileLock ignored = channel.lock()) {
+            ScopedStorageBackend<String> store = accountStore(factory);
+            store.put("live", "v1");
+
+            StorageException refused = assertThrows(StorageException.class, () -> factory.clearAll(Set.of()));
+
+            assertTrue(refused.getMessage().contains(".floci-gcp.lock"));
+            assertEquals(Optional.of("v1"), store.get("live"));
+            assertTrue(Files.exists(unopened));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {".floci.lock", ".floci-az.lock"})
+    void resetRefusesWhenAStoppedEmulatorLeftItsLockFile(String lockFile) throws IOException {
+        Path unopened = tempDir.resolve("other-emulator.json");
+        Files.writeString(unopened, "{\"stale\":\"value\"}");
+        Files.writeString(tempDir.resolve(lockFile), "12345\n");
+        StorageFactory factory = new StorageFactory(TestStorageSettings.of("persistent", tempDir));
+        try {
+            ScopedStorageBackend<String> store = accountStore(factory);
+            store.put("live", "v1");
+
+            StorageException refused = assertThrows(StorageException.class, () -> factory.clearAll(Set.of()));
+
+            assertTrue(refused.getMessage().contains(lockFile));
+            assertTrue(refused.getMessage().contains("FLOCI_GCP_STORAGE_PERSISTENT_PATH"));
+            assertEquals(Optional.of("v1"), store.get("live"));
+            assertTrue(Files.exists(unopened));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    @Test
+    void resetIgnoresUnrelatedLockEntries() throws IOException {
+        Path unopened = tempDir.resolve("unopened.json");
+        Files.writeString(unopened, "{\"stale\":\"value\"}");
+        Files.writeString(tempDir.resolve(".other.lock"), "");
+        Path lockNamedDirectory = Files.createDirectory(tempDir.resolve(".floci-az.lock"));
+        Files.createSymbolicLink(tempDir.resolve(".floci-oci.lock"), lockNamedDirectory);
+        Files.createDirectories(tempDir.resolve("nested"));
+        Files.writeString(tempDir.resolve("nested").resolve(".floci-gcp.lock"), "");
+        StorageFactory factory = newFactory("persistent");
+        try {
+            factory.clearAll(Set.of());
+
+            assertFalse(Files.exists(unopened));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
     @Test
     void resetLeavesRegisteredDirectoriesUnderTheirBackendsControl() throws IOException {
         Path directory = Files.createDirectories(tempDir.resolve("registered"));
@@ -625,6 +694,103 @@ class StorageFactoryLifecycleTest {
 
         assertEquals(List.of("load", "flush", "checkpoint", "flush"), own.calls);
         assertEquals(List.of("own"), shutdowns);
+    }
+
+    /** A registered backend's workers stop after its own shutdown, which runs after the final flush. */
+    @Test
+    void aRegisteredBackendsWorkersStopAfterItsShutdown() {
+        StorageFactory factory = newFactory("memory");
+        WorkerBackend own = new WorkerBackend(WorkerBackend.Stop.STOPS);
+        factory.register(tempDir.resolve("own"), () -> own, backend -> backend.calls.add("shutdown"));
+
+        factory.shutdownAll();
+
+        assertEquals(List.of("load", "flush", "shutdown", "stopWorkers"), own.calls);
+        assertTrue(own.workersStopped());
+    }
+
+    /** A registered backend whose load fails has its workers stopped, and the path stays free for a new one. */
+    @Test
+    void aRegisteredBackendWhoseLoadFailsHasItsWorkersStopped() {
+        StorageFactory factory = newFactory("memory");
+        try {
+            IllegalStateException failure = new IllegalStateException("synthetic load failure");
+            WorkerBackend broken = new WorkerBackend(WorkerBackend.Stop.STOPS, failure);
+            Path path = tempDir.resolve("own");
+
+            assertSame(failure, assertThrows(IllegalStateException.class,
+                    () -> factory.register(path, () -> broken, backend -> { })));
+
+            assertEquals(List.of("load", "stopWorkers"), broken.calls);
+            assertTrue(broken.workersStopped());
+            assertTrue(factory.workersStopped());
+            WorkerBackend replacement = new WorkerBackend(WorkerBackend.Stop.STOPS);
+            assertSame(replacement, factory.register(path, () -> replacement, backend -> { }));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    /**
+     * A registered backend whose {@code workersStopped()} throws does not cut {@link StorageFactory#shutdownAll()}
+     * short: its shutdown callback runs once, and the backend stays tracked as still running.
+     */
+    @Test
+    void aStatusThatThrowsDoesNotCutShutdownAllShort() {
+        StorageFactory factory = newFactory("memory");
+        WorkerBackend own = new WorkerBackend(WorkerBackend.Stop.STOPS);
+        List<String> shutdowns = new ArrayList<>();
+        factory.register(tempDir.resolve("own"), () -> own, backend -> shutdowns.add("own"));
+        own.statusFails(true);
+
+        assertDoesNotThrow(factory::shutdownAll);
+        assertDoesNotThrow(factory::shutdownAll);
+
+        assertEquals(List.of("own"), shutdowns);
+        assertFalse(factory.workersStopped());
+        own.statusFails(false);
+        assertTrue(factory.workersStopped());
+    }
+
+    /** A load that throws an {@link Error}, not only a {@link RuntimeException}, still has the workers stopped. */
+    @Test
+    void aLoadThatThrowsAnErrorStillHasItsWorkersStopped() {
+        StorageFactory factory = newFactory("memory");
+        try {
+            LinkageError failure = new LinkageError("synthetic load error");
+            WorkerBackend broken = new WorkerBackend(WorkerBackend.Stop.STOPS, failure);
+
+            assertSame(failure, assertThrows(LinkageError.class,
+                    () -> factory.register(tempDir.resolve("own"), () -> broken, backend -> { })));
+
+            assertEquals(List.of("load", "stopWorkers"), broken.calls);
+            assertTrue(broken.workersStopped());
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
+    /** A failure to stop the workers of a backend whose load failed is attached to the load failure. */
+    @Test
+    void aStopFailureAfterAFailedLoadIsSuppressedOnTheLoadFailure() {
+        StorageFactory factory = newFactory("memory");
+        try {
+            IllegalStateException failure = new IllegalStateException("synthetic load failure");
+            WorkerBackend broken = new WorkerBackend(WorkerBackend.Stop.THROWS, failure);
+            try {
+                IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                        () -> factory.register(tempDir.resolve("own"), () -> broken, backend -> { }));
+
+                assertSame(failure, thrown);
+                assertEquals(1, thrown.getSuppressed().length);
+                assertEquals("synthetic stop failure", thrown.getSuppressed()[0].getMessage());
+            } finally {
+                broken.stopAs(WorkerBackend.Stop.STOPS);
+                broken.stopWorkers();
+            }
+        } finally {
+            factory.shutdownAll();
+        }
     }
 
     private long walSize() throws IOException {

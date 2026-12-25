@@ -3,254 +3,268 @@
 # Columns: key, env var, Java type, @WithDefault, bundled application.yml value, source, flags
 # A '*' segment is a Map key; '[*]' is a List index (env var: ..._0__FIELD).
 key	env	type	default	bundled	source	flags
-floci-az.port	FLOCI_AZ_PORT	int	4577	4577 @ application.yml:52	src/main/java/io/floci/az/config/EmulatorConfig.java:16	
-floci-az.base-url	FLOCI_AZ_BASE_URL	String	http://localhost:4577	http://localhost:4577 @ application.yml:60	src/main/java/io/floci/az/config/EmulatorConfig.java:19	
-floci-az.hostname	FLOCI_AZ_HOSTNAME	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:24	
-floci-az.dns.extra-suffixes	FLOCI_AZ_DNS_EXTRA_SUFFIXES	Optional<List<String>>			src/main/java/io/floci/az/config/EmulatorConfig.java:1014	
-floci-az.dns.container-fallback-enabled	FLOCI_AZ_DNS_CONTAINER_FALLBACK_ENABLED	boolean	true	true @ application.yml:189	src/main/java/io/floci/az/config/EmulatorConfig.java:1029	
-floci-az.dns.container-fallback-servers	FLOCI_AZ_DNS_CONTAINER_FALLBACK_SERVERS	List<String>	8.8.8.8,8.8.4.4	8.8.8.8,8.8.4.4 @ application.yml:191	src/main/java/io/floci/az/config/EmulatorConfig.java:1042	
-floci-az.tls.enabled	FLOCI_AZ_TLS_ENABLED	boolean	false	false @ application.yml:54	src/main/java/io/floci/az/config/EmulatorConfig.java:1318	
-floci-az.tls.cert-path	FLOCI_AZ_TLS_CERT_PATH	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1321	
-floci-az.tls.key-path	FLOCI_AZ_TLS_KEY_PATH	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1324	
-floci-az.tls.ca-cert-path	FLOCI_AZ_TLS_CA_CERT_PATH	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1332	
-floci-az.tls.ca-key-path	FLOCI_AZ_TLS_CA_KEY_PATH	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1338	
-floci-az.tls.self-signed	FLOCI_AZ_TLS_SELF_SIGNED	boolean	true	true @ application.yml:55	src/main/java/io/floci/az/config/EmulatorConfig.java:1342	
-floci-az.tls.public-hosts	FLOCI_AZ_TLS_PUBLIC_HOSTS	boolean	false	false @ application.yml:58	src/main/java/io/floci/az/config/EmulatorConfig.java:1352	
-floci-az.tls.https-port	FLOCI_AZ_TLS_HTTPS_PORT	int	443	443 @ application.yml:59	src/main/java/io/floci/az/config/EmulatorConfig.java:1369	
-floci-az.storage.mode	FLOCI_AZ_STORAGE_MODE	String	memory	memory @ application.yml:64	src/main/java/io/floci/az/config/EmulatorConfig.java:304	
-floci-az.storage.persistent-path	FLOCI_AZ_STORAGE_PERSISTENT_PATH	String	./data	./data @ application.yml:65	src/main/java/io/floci/az/config/EmulatorConfig.java:307	
-floci-az.storage.host-persistent-path	FLOCI_AZ_STORAGE_HOST_PERSISTENT_PATH	String	${floci-az.storage.persistent-path}	./data @ application.yml:66	src/main/java/io/floci/az/config/EmulatorConfig.java:311	
-floci-az.storage.prune-volumes-on-delete	FLOCI_AZ_STORAGE_PRUNE_VOLUMES_ON_DELETE	boolean	false		src/main/java/io/floci/az/config/EmulatorConfig.java:319	
-floci-az.storage.wal.compaction-interval-ms	FLOCI_AZ_STORAGE_WAL_COMPACTION_INTERVAL_MS	long	30000	30000 @ application.yml:68	src/main/java/io/floci/az/config/EmulatorConfig.java:356	
-floci-az.storage.hybrid.flush-interval-ms	FLOCI_AZ_STORAGE_HYBRID_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:70	src/main/java/io/floci/az/config/EmulatorConfig.java:361	
-floci-az.storage.services.blob.mode	FLOCI_AZ_STORAGE_SERVICES_BLOB_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.blob.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_BLOB_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:74	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.queue.mode	FLOCI_AZ_STORAGE_SERVICES_QUEUE_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.queue.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_QUEUE_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:77	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.table.mode	FLOCI_AZ_STORAGE_SERVICES_TABLE_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.table.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_TABLE_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:80	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.app-config.mode	FLOCI_AZ_STORAGE_SERVICES_APP_CONFIG_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.app-config.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_APP_CONFIG_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:82	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.cosmos.mode	FLOCI_AZ_STORAGE_SERVICES_COSMOS_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.cosmos.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_COSMOS_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:84	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.key-vault.mode	FLOCI_AZ_STORAGE_SERVICES_KEY_VAULT_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.key-vault.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_KEY_VAULT_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:86	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.service-bus.mode	FLOCI_AZ_STORAGE_SERVICES_SERVICE_BUS_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.service-bus.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_SERVICE_BUS_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:88	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.sql.mode	FLOCI_AZ_STORAGE_SERVICES_SQL_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.sql.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_SQL_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:90	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.monitor.mode	FLOCI_AZ_STORAGE_SERVICES_MONITOR_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.monitor.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_MONITOR_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:92	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.container-apps.mode	FLOCI_AZ_STORAGE_SERVICES_CONTAINER_APPS_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.container-apps.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_CONTAINER_APPS_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:94	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.email.mode	FLOCI_AZ_STORAGE_SERVICES_EMAIL_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.email.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_EMAIL_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:96	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.search.mode	FLOCI_AZ_STORAGE_SERVICES_SEARCH_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.search.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_SEARCH_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:98	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.iothub.mode	FLOCI_AZ_STORAGE_SERVICES_IOTHUB_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.iothub.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_IOTHUB_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:100	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.cognitive-services.mode	FLOCI_AZ_STORAGE_SERVICES_COGNITIVE_SERVICES_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.cognitive-services.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_COGNITIVE_SERVICES_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:102	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.storage.services.directory.mode	FLOCI_AZ_STORAGE_SERVICES_DIRECTORY_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:348	
-floci-az.storage.services.directory.flush-interval-ms	FLOCI_AZ_STORAGE_SERVICES_DIRECTORY_FLUSH_INTERVAL_MS	long	5000	5000 @ application.yml:105	src/main/java/io/floci/az/config/EmulatorConfig.java:351	
-floci-az.services.blob.enabled	FLOCI_AZ_SERVICES_BLOB_ENABLED	boolean	true	true @ application.yml:219	src/main/java/io/floci/az/config/EmulatorConfig.java:992	
-floci-az.services.blob.hierarchical-namespace-accounts	FLOCI_AZ_SERVICES_BLOB_HIERARCHICAL_NAMESPACE_ACCOUNTS	List<String>	devstoreaccount1	devstoreaccount1 @ application.yml:220	src/main/java/io/floci/az/config/EmulatorConfig.java:995	
-floci-az.services.queue.enabled	FLOCI_AZ_SERVICES_QUEUE_ENABLED	boolean	true	true @ application.yml:222	src/main/java/io/floci/az/config/EmulatorConfig.java:1000	
-floci-az.services.table.enabled	FLOCI_AZ_SERVICES_TABLE_ENABLED	boolean	true	true @ application.yml:224	src/main/java/io/floci/az/config/EmulatorConfig.java:1005	
-floci-az.services.functions.enabled	FLOCI_AZ_SERVICES_FUNCTIONS_ENABLED	boolean	true	true @ application.yml:226	src/main/java/io/floci/az/config/EmulatorConfig.java:1290	
-floci-az.services.functions.mocked	FLOCI_AZ_SERVICES_FUNCTIONS_MOCKED	boolean	false	false @ application.yml:227	src/main/java/io/floci/az/config/EmulatorConfig.java:1298	
-floci-az.services.functions.code-path	FLOCI_AZ_SERVICES_FUNCTIONS_CODE_PATH	String	${user.home}/.floci-az/functions	${user.home}/.floci-az/functions @ application.yml:228	src/main/java/io/floci/az/config/EmulatorConfig.java:1301	
-floci-az.services.functions.ephemeral	FLOCI_AZ_SERVICES_FUNCTIONS_EPHEMERAL	boolean	false	false @ application.yml:229	src/main/java/io/floci/az/config/EmulatorConfig.java:1305	
-floci-az.services.functions.container-idle-timeout-seconds	FLOCI_AZ_SERVICES_FUNCTIONS_CONTAINER_IDLE_TIMEOUT_SECONDS	int	300	300 @ application.yml:230	src/main/java/io/floci/az/config/EmulatorConfig.java:1309	
-floci-az.services.functions.docker-host-override	FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1312	
-floci-az.services.app-config.enabled	FLOCI_AZ_SERVICES_APP_CONFIG_ENABLED	boolean	true	true @ application.yml:232	src/main/java/io/floci/az/config/EmulatorConfig.java:1062	
-floci-az.services.signalr.enabled	FLOCI_AZ_SERVICES_SIGNALR_ENABLED	boolean	true	true @ application.yml:216	src/main/java/io/floci/az/config/EmulatorConfig.java:573	
-floci-az.services.signalr.access-key	FLOCI_AZ_SERVICES_SIGNALR_ACCESS_KEY	String	bG9jYWwtc2lnbmFsci1kZXZlbG9wbWVudC1rZXk=	bG9jYWwtc2lnbmFsci1kZXZlbG9wbWVudC1rZXk= @ application.yml:217	src/main/java/io/floci/az/config/EmulatorConfig.java:577	
-floci-az.services.cosmos.enabled	FLOCI_AZ_SERVICES_COSMOS_ENABLED	boolean	true	true @ application.yml:234	src/main/java/io/floci/az/config/EmulatorConfig.java:1067	
-floci-az.services.cosmos.mocked	FLOCI_AZ_SERVICES_COSMOS_MOCKED	boolean	false	false @ application.yml:235	src/main/java/io/floci/az/config/EmulatorConfig.java:1075	
-floci-az.services.cosmos.engines.startup	FLOCI_AZ_SERVICES_COSMOS_ENGINES_STARTUP	String	on-demand	on-demand @ application.yml:237	src/main/java/io/floci/az/config/EmulatorConfig.java:1084	
-floci-az.services.cosmos.engines.default-api	FLOCI_AZ_SERVICES_COSMOS_ENGINES_DEFAULT_API	String	nosql	nosql @ application.yml:238	src/main/java/io/floci/az/config/EmulatorConfig.java:1087	
-floci-az.services.cosmos.engines.nosql.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_NOSQL_ENABLED	boolean	false	false @ application.yml:240	src/main/java/io/floci/az/config/EmulatorConfig.java:1100	
-floci-az.services.cosmos.engines.nosql.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_NOSQL_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1103	
-floci-az.services.cosmos.engines.nosql.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_NOSQL_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1106	
-floci-az.services.cosmos.engines.mongodb.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_MONGODB_ENABLED	boolean	false	false @ application.yml:243	src/main/java/io/floci/az/config/EmulatorConfig.java:1100	
-floci-az.services.cosmos.engines.mongodb.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_MONGODB_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1103	
-floci-az.services.cosmos.engines.mongodb.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_MONGODB_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1106	
-floci-az.services.cosmos.engines.postgresql.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_POSTGRESQL_ENABLED	boolean	false	false @ application.yml:246	src/main/java/io/floci/az/config/EmulatorConfig.java:1100	
-floci-az.services.cosmos.engines.postgresql.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_POSTGRESQL_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1103	
-floci-az.services.cosmos.engines.postgresql.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_POSTGRESQL_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1106	
-floci-az.services.cosmos.engines.cassandra.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_CASSANDRA_ENABLED	boolean	false	false @ application.yml:249	src/main/java/io/floci/az/config/EmulatorConfig.java:1100	
-floci-az.services.cosmos.engines.cassandra.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_CASSANDRA_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1103	
-floci-az.services.cosmos.engines.cassandra.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_CASSANDRA_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1106	
-floci-az.services.cosmos.engines.gremlin.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_GREMLIN_ENABLED	boolean	false	false @ application.yml:252	src/main/java/io/floci/az/config/EmulatorConfig.java:1100	
-floci-az.services.cosmos.engines.gremlin.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_GREMLIN_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1103	
-floci-az.services.cosmos.engines.gremlin.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_GREMLIN_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1106	
-floci-az.services.cosmos.engines.table.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_TABLE_ENABLED	boolean	false	false @ application.yml:255	src/main/java/io/floci/az/config/EmulatorConfig.java:1100	
-floci-az.services.cosmos.engines.table.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_TABLE_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1103	
-floci-az.services.cosmos.engines.table.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_TABLE_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1106	
-floci-az.services.key-vault.enabled	FLOCI_AZ_SERVICES_KEY_VAULT_ENABLED	boolean	true	true @ application.yml:258	src/main/java/io/floci/az/config/EmulatorConfig.java:1111	
-floci-az.services.event-hub.enabled	FLOCI_AZ_SERVICES_EVENT_HUB_ENABLED	boolean	true	true @ application.yml:260	src/main/java/io/floci/az/config/EmulatorConfig.java:950	
-floci-az.services.event-hub.mocked	FLOCI_AZ_SERVICES_EVENT_HUB_MOCKED	boolean	false	false @ application.yml:263	src/main/java/io/floci/az/config/EmulatorConfig.java:957	
-floci-az.services.event-hub.default-namespace	FLOCI_AZ_SERVICES_EVENT_HUB_DEFAULT_NAMESPACE	String	emulatorNs1	emulatorNs1 @ application.yml:264	src/main/java/io/floci/az/config/EmulatorConfig.java:960	
-floci-az.services.event-hub.entities	FLOCI_AZ_SERVICES_EVENT_HUB_ENTITIES	String	eh1:4	eh1:4 @ application.yml:265	src/main/java/io/floci/az/config/EmulatorConfig.java:964	
-floci-az.services.event-hub.amqp-port	FLOCI_AZ_SERVICES_EVENT_HUB_AMQP_PORT	int	5672	5672 @ application.yml:266	src/main/java/io/floci/az/config/EmulatorConfig.java:967	
-floci-az.services.event-hub.amqp-tls-port	FLOCI_AZ_SERVICES_EVENT_HUB_AMQP_TLS_PORT	int	5671	5671 @ application.yml:267	src/main/java/io/floci/az/config/EmulatorConfig.java:971	
-floci-az.services.event-hub.kafka-enabled	FLOCI_AZ_SERVICES_EVENT_HUB_KAFKA_ENABLED	boolean	false	false @ application.yml:268	src/main/java/io/floci/az/config/EmulatorConfig.java:974	
-floci-az.services.event-hub.kafka-port	FLOCI_AZ_SERVICES_EVENT_HUB_KAFKA_PORT	int	9093	9093 @ application.yml:269	src/main/java/io/floci/az/config/EmulatorConfig.java:977	
-floci-az.services.event-hub.artemis-image	FLOCI_AZ_SERVICES_EVENT_HUB_ARTEMIS_IMAGE	String	apache/artemis:2.57.0	apache/artemis:2.57.0 @ application.yml:270	src/main/java/io/floci/az/config/EmulatorConfig.java:980	
-floci-az.services.event-hub.redpanda-image	FLOCI_AZ_SERVICES_EVENT_HUB_REDPANDA_IMAGE	String	redpandadata/redpanda:v26.3.1	redpandadata/redpanda:v26.3.1 @ application.yml:271	src/main/java/io/floci/az/config/EmulatorConfig.java:983	
-floci-az.services.event-hub.consumer-groups	FLOCI_AZ_SERVICES_EVENT_HUB_CONSUMER_GROUPS	String	$Default,my-consumer-group	$Default,my-consumer-group @ application.yml:272	src/main/java/io/floci/az/config/EmulatorConfig.java:987	
-floci-az.services.sql.enabled	FLOCI_AZ_SERVICES_SQL_ENABLED	boolean	true	true @ application.yml:274	src/main/java/io/floci/az/config/EmulatorConfig.java:1117	
-floci-az.services.sql.mocked	FLOCI_AZ_SERVICES_SQL_MOCKED	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:1125	deprecated
-floci-az.services.sql.data-plane.provider	FLOCI_AZ_SERVICES_SQL_DATA_PLANE_PROVIDER	Optional<SqlDataPlaneProvider>			src/main/java/io/floci/az/config/EmulatorConfig.java:1183	
-floci-az.services.sql.accept-eula	FLOCI_AZ_SERVICES_SQL_ACCEPT_EULA	String	N		src/main/java/io/floci/az/config/EmulatorConfig.java:1156	
-floci-az.services.sql.image	FLOCI_AZ_SERVICES_SQL_IMAGE	String	mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04	mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04 @ application.yml:280	src/main/java/io/floci/az/config/EmulatorConfig.java:1160	
-floci-az.services.sql.sa-password	FLOCI_AZ_SERVICES_SQL_SA_PASSWORD	String	FlociAz_Strong123!	FlociAz_Strong123! @ application.yml:281	src/main/java/io/floci/az/config/EmulatorConfig.java:1167	
-floci-az.services.sql.startup-timeout-seconds	FLOCI_AZ_SERVICES_SQL_STARTUP_TIMEOUT_SECONDS	int	60	60 @ application.yml:282	src/main/java/io/floci/az/config/EmulatorConfig.java:1174	
-floci-az.services.sql.default-port	FLOCI_AZ_SERVICES_SQL_DEFAULT_PORT	int	0	0 @ application.yml:283	src/main/java/io/floci/az/config/EmulatorConfig.java:1178	
-floci-az.services.postgres.enabled	FLOCI_AZ_SERVICES_POSTGRES_ENABLED	boolean	true	true @ application.yml:285	src/main/java/io/floci/az/config/EmulatorConfig.java:1208	
-floci-az.services.postgres.mocked	FLOCI_AZ_SERVICES_POSTGRES_MOCKED	boolean	false	false @ application.yml:286	src/main/java/io/floci/az/config/EmulatorConfig.java:1216	
-floci-az.services.postgres.image	FLOCI_AZ_SERVICES_POSTGRES_IMAGE	String	postgres:17-alpine	postgres:17-alpine @ application.yml:287	src/main/java/io/floci/az/config/EmulatorConfig.java:1220	
-floci-az.services.postgres.startup-timeout-seconds	FLOCI_AZ_SERVICES_POSTGRES_STARTUP_TIMEOUT_SECONDS	int	60	60 @ application.yml:288	src/main/java/io/floci/az/config/EmulatorConfig.java:1227	
-floci-az.services.postgres.default-port	FLOCI_AZ_SERVICES_POSTGRES_DEFAULT_PORT	int	0	0 @ application.yml:289	src/main/java/io/floci/az/config/EmulatorConfig.java:1231	
-floci-az.services.mysql.enabled	FLOCI_AZ_SERVICES_MYSQL_ENABLED	boolean	true	true @ application.yml:291	src/main/java/io/floci/az/config/EmulatorConfig.java:1239	
-floci-az.services.mysql.mocked	FLOCI_AZ_SERVICES_MYSQL_MOCKED	boolean	false	false @ application.yml:292	src/main/java/io/floci/az/config/EmulatorConfig.java:1246	
-floci-az.services.mysql.image	FLOCI_AZ_SERVICES_MYSQL_IMAGE	String	mysql:8.0	mysql:8.0 @ application.yml:293	src/main/java/io/floci/az/config/EmulatorConfig.java:1250	
-floci-az.services.mysql.startup-timeout-seconds	FLOCI_AZ_SERVICES_MYSQL_STARTUP_TIMEOUT_SECONDS	int	60	60 @ application.yml:294	src/main/java/io/floci/az/config/EmulatorConfig.java:1254	
-floci-az.services.mysql.default-port	FLOCI_AZ_SERVICES_MYSQL_DEFAULT_PORT	int	0	0 @ application.yml:295	src/main/java/io/floci/az/config/EmulatorConfig.java:1258	
-floci-az.services.maria-db.enabled	FLOCI_AZ_SERVICES_MARIA_DB_ENABLED	boolean	true	true @ application.yml:297	src/main/java/io/floci/az/config/EmulatorConfig.java:1266	
-floci-az.services.maria-db.mocked	FLOCI_AZ_SERVICES_MARIA_DB_MOCKED	boolean	false	false @ application.yml:298	src/main/java/io/floci/az/config/EmulatorConfig.java:1273	
-floci-az.services.maria-db.image	FLOCI_AZ_SERVICES_MARIA_DB_IMAGE	String	mariadb:10.11	mariadb:10.11 @ application.yml:299	src/main/java/io/floci/az/config/EmulatorConfig.java:1277	
-floci-az.services.maria-db.startup-timeout-seconds	FLOCI_AZ_SERVICES_MARIA_DB_STARTUP_TIMEOUT_SECONDS	int	60	60 @ application.yml:300	src/main/java/io/floci/az/config/EmulatorConfig.java:1281	
-floci-az.services.maria-db.default-port	FLOCI_AZ_SERVICES_MARIA_DB_DEFAULT_PORT	int	0	0 @ application.yml:301	src/main/java/io/floci/az/config/EmulatorConfig.java:1285	
-floci-az.services.service-bus.enabled	FLOCI_AZ_SERVICES_SERVICE_BUS_ENABLED	boolean	true	true @ application.yml:303	src/main/java/io/floci/az/config/EmulatorConfig.java:904	
-floci-az.services.service-bus.mocked	FLOCI_AZ_SERVICES_SERVICE_BUS_MOCKED	boolean	true	true @ application.yml:305	src/main/java/io/floci/az/config/EmulatorConfig.java:911	
-floci-az.services.service-bus.start-on-boot	FLOCI_AZ_SERVICES_SERVICE_BUS_START_ON_BOOT	boolean	false	false @ application.yml:307	src/main/java/io/floci/az/config/EmulatorConfig.java:922	
-floci-az.services.service-bus.topology-file	FLOCI_AZ_SERVICES_SERVICE_BUS_TOPOLOGY_FILE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:930	
-floci-az.services.service-bus.amqp-port	FLOCI_AZ_SERVICES_SERVICE_BUS_AMQP_PORT	int	5673	5673 @ application.yml:311	src/main/java/io/floci/az/config/EmulatorConfig.java:933	
-floci-az.services.service-bus.amqp-tls-port	FLOCI_AZ_SERVICES_SERVICE_BUS_AMQP_TLS_PORT	int	5674	5674 @ application.yml:312	src/main/java/io/floci/az/config/EmulatorConfig.java:936	
-floci-az.services.service-bus.artemis-image	FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE	String	apache/artemis:2.57.0	apache/artemis:2.57.0 @ application.yml:313	src/main/java/io/floci/az/config/EmulatorConfig.java:939	
-floci-az.services.service-bus.max-delivery-count	FLOCI_AZ_SERVICES_SERVICE_BUS_MAX_DELIVERY_COUNT	int	10	10 @ application.yml:314	src/main/java/io/floci/az/config/EmulatorConfig.java:942	
-floci-az.services.service-bus.lock-duration-seconds	FLOCI_AZ_SERVICES_SERVICE_BUS_LOCK_DURATION_SECONDS	long	60	60 @ application.yml:315	src/main/java/io/floci/az/config/EmulatorConfig.java:945	
-floci-az.services.aks.enabled	FLOCI_AZ_SERVICES_AKS_ENABLED	boolean	true	true @ application.yml:323	src/main/java/io/floci/az/config/EmulatorConfig.java:858	
-floci-az.services.aks.mocked	FLOCI_AZ_SERVICES_AKS_MOCKED	boolean	false	false @ application.yml:324	src/main/java/io/floci/az/config/EmulatorConfig.java:865	
-floci-az.services.aks.default-image	FLOCI_AZ_SERVICES_AKS_DEFAULT_IMAGE	String	rancher/k3s:v1.37.2-k3s1	rancher/k3s:v1.37.2-k3s1 @ application.yml:325	src/main/java/io/floci/az/config/EmulatorConfig.java:869	
-floci-az.services.aks.api-server-base-port	FLOCI_AZ_SERVICES_AKS_API_SERVER_BASE_PORT	int	6443	6443 @ application.yml:326	src/main/java/io/floci/az/config/EmulatorConfig.java:873	
-floci-az.services.aks.api-server-max-port	FLOCI_AZ_SERVICES_AKS_API_SERVER_MAX_PORT	int	7443	7443 @ application.yml:327	src/main/java/io/floci/az/config/EmulatorConfig.java:877	
-floci-az.services.aks.keep-running-on-shutdown	FLOCI_AZ_SERVICES_AKS_KEEP_RUNNING_ON_SHUTDOWN	boolean	false	false @ application.yml:328	src/main/java/io/floci/az/config/EmulatorConfig.java:881	
-floci-az.services.aci.enabled	FLOCI_AZ_SERVICES_ACI_ENABLED	boolean	true	true @ application.yml:330	src/main/java/io/floci/az/config/EmulatorConfig.java:780	
-floci-az.services.aci.mocked	FLOCI_AZ_SERVICES_ACI_MOCKED	boolean	true	true @ application.yml:331	src/main/java/io/floci/az/config/EmulatorConfig.java:788	
-floci-az.services.aci.base-port	FLOCI_AZ_SERVICES_ACI_BASE_PORT	int	7500	7500 @ application.yml:332	src/main/java/io/floci/az/config/EmulatorConfig.java:796	
-floci-az.services.aci.max-port	FLOCI_AZ_SERVICES_ACI_MAX_PORT	int	7599	7599 @ application.yml:333	src/main/java/io/floci/az/config/EmulatorConfig.java:800	
-floci-az.services.vm.enabled	FLOCI_AZ_SERVICES_VM_ENABLED	boolean	true	true @ application.yml:340	src/main/java/io/floci/az/config/EmulatorConfig.java:805	
-floci-az.services.vm.mocked	FLOCI_AZ_SERVICES_VM_MOCKED	boolean	true	true @ application.yml:341	src/main/java/io/floci/az/config/EmulatorConfig.java:813	
-floci-az.services.vm.default-image	FLOCI_AZ_SERVICES_VM_DEFAULT_IMAGE	String	ubuntu:22.04	ubuntu:22.04 @ application.yml:342	src/main/java/io/floci/az/config/EmulatorConfig.java:817	
-floci-az.services.apim.enabled	FLOCI_AZ_SERVICES_APIM_ENABLED	boolean	true	true @ application.yml:344	src/main/java/io/floci/az/config/EmulatorConfig.java:750	
-floci-az.services.redis.enabled	FLOCI_AZ_SERVICES_REDIS_ENABLED	boolean	true	true @ application.yml:346	src/main/java/io/floci/az/config/EmulatorConfig.java:822	
-floci-az.services.redis.mocked	FLOCI_AZ_SERVICES_REDIS_MOCKED	boolean	false	false @ application.yml:347	src/main/java/io/floci/az/config/EmulatorConfig.java:829	
-floci-az.services.redis.default-image	FLOCI_AZ_SERVICES_REDIS_DEFAULT_IMAGE	String	valkey/valkey:8-alpine	valkey/valkey:8-alpine @ application.yml:348	src/main/java/io/floci/az/config/EmulatorConfig.java:833	
-floci-az.services.redis.base-port	FLOCI_AZ_SERVICES_REDIS_BASE_PORT	int	6379	6379 @ application.yml:349	src/main/java/io/floci/az/config/EmulatorConfig.java:837	
-floci-az.services.redis.max-port	FLOCI_AZ_SERVICES_REDIS_MAX_PORT	int	6399	6399 @ application.yml:350	src/main/java/io/floci/az/config/EmulatorConfig.java:841	
-floci-az.services.redis.max-memory	FLOCI_AZ_SERVICES_REDIS_MAX_MEMORY	String	256mb	256mb @ application.yml:351	src/main/java/io/floci/az/config/EmulatorConfig.java:845	
-floci-az.services.redis.tls-enabled	FLOCI_AZ_SERVICES_REDIS_TLS_ENABLED	boolean	false	false @ application.yml:352	src/main/java/io/floci/az/config/EmulatorConfig.java:853	
-floci-az.services.acr.enabled	FLOCI_AZ_SERVICES_ACR_ENABLED	boolean	true	true @ application.yml:354	src/main/java/io/floci/az/config/EmulatorConfig.java:755	
-floci-az.services.acr.mocked	FLOCI_AZ_SERVICES_ACR_MOCKED	boolean	false	false @ application.yml:355	src/main/java/io/floci/az/config/EmulatorConfig.java:762	
-floci-az.services.acr.default-image	FLOCI_AZ_SERVICES_ACR_DEFAULT_IMAGE	String	registry:2	registry:2 @ application.yml:356	src/main/java/io/floci/az/config/EmulatorConfig.java:766	
-floci-az.services.acr.base-port	FLOCI_AZ_SERVICES_ACR_BASE_PORT	int	5000	5000 @ application.yml:357	src/main/java/io/floci/az/config/EmulatorConfig.java:770	
-floci-az.services.acr.max-port	FLOCI_AZ_SERVICES_ACR_MAX_PORT	int	5099	5099 @ application.yml:358	src/main/java/io/floci/az/config/EmulatorConfig.java:774	
-floci-az.services.monitor.enabled	FLOCI_AZ_SERVICES_MONITOR_ENABLED	boolean	true	true @ application.yml:317	src/main/java/io/floci/az/config/EmulatorConfig.java:551	
-floci-az.services.monitor.activity-log.enabled	FLOCI_AZ_SERVICES_MONITOR_ACTIVITY_LOG_ENABLED	boolean	true	true @ application.yml:319	src/main/java/io/floci/az/config/EmulatorConfig.java:560	
-floci-az.services.monitor.activity-log.capacity	FLOCI_AZ_SERVICES_MONITOR_ACTIVITY_LOG_CAPACITY	int	10000	10000 @ application.yml:320	src/main/java/io/floci/az/config/EmulatorConfig.java:564	
-floci-az.services.monitor.activity-log.page-size	FLOCI_AZ_SERVICES_MONITOR_ACTIVITY_LOG_PAGE_SIZE	int	1000	1000 @ application.yml:321	src/main/java/io/floci/az/config/EmulatorConfig.java:568	
-floci-az.services.entra.enabled	FLOCI_AZ_SERVICES_ENTRA_ENABLED	boolean	true	true @ application.yml:360	src/main/java/io/floci/az/config/EmulatorConfig.java:693	
-floci-az.services.entra.default-tenant-id	FLOCI_AZ_SERVICES_ENTRA_DEFAULT_TENANT_ID	String	00000000-0000-0000-0000-000000000002	00000000-0000-0000-0000-000000000002 @ application.yml:361	src/main/java/io/floci/az/config/EmulatorConfig.java:697	
-floci-az.services.entra.issuer	FLOCI_AZ_SERVICES_ENTRA_ISSUER	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:703	
-floci-az.services.entra.token-lifetime-seconds	FLOCI_AZ_SERVICES_ENTRA_TOKEN_LIFETIME_SECONDS	long	3599	3599 @ application.yml:363	src/main/java/io/floci/az/config/EmulatorConfig.java:707	
-floci-az.services.entra.validate-tokens	FLOCI_AZ_SERVICES_ENTRA_VALIDATE_TOKENS	boolean	false	false @ application.yml:364	src/main/java/io/floci/az/config/EmulatorConfig.java:714	
-floci-az.services.entra.validate-client-credentials	FLOCI_AZ_SERVICES_ENTRA_VALIDATE_CLIENT_CREDENTIALS	boolean	false	false @ application.yml:365	src/main/java/io/floci/az/config/EmulatorConfig.java:722	
-floci-az.services.entra.validate-user-credentials	FLOCI_AZ_SERVICES_ENTRA_VALIDATE_USER_CREDENTIALS	boolean	false	false @ application.yml:366	src/main/java/io/floci/az/config/EmulatorConfig.java:726	
-floci-az.services.entra.signing-key-path	FLOCI_AZ_SERVICES_ENTRA_SIGNING_KEY_PATH	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:732	
-floci-az.services.entra.seed-file	FLOCI_AZ_SERVICES_ENTRA_SEED_FILE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:735	
-floci-az.services.graph.enabled	FLOCI_AZ_SERVICES_GRAPH_ENABLED	boolean	true	true @ application.yml:370	src/main/java/io/floci/az/config/EmulatorConfig.java:745	
-floci-az.services.arm.enabled	FLOCI_AZ_SERVICES_ARM_ENABLED	boolean	true	true @ application.yml:398	src/main/java/io/floci/az/config/EmulatorConfig.java:587	
-floci-az.services.arm.default-subscription-id	FLOCI_AZ_SERVICES_ARM_DEFAULT_SUBSCRIPTION_ID	String	00000000-0000-0000-0000-000000000001	00000000-0000-0000-0000-000000000001 @ application.yml:399	src/main/java/io/floci/az/config/EmulatorConfig.java:595	
-floci-az.services.network.enabled	FLOCI_AZ_SERVICES_NETWORK_ENABLED	boolean	true	true @ application.yml:401	src/main/java/io/floci/az/config/EmulatorConfig.java:601	
-floci-az.services.event-grid.enabled	FLOCI_AZ_SERVICES_EVENT_GRID_ENABLED	boolean	true	true @ application.yml:403	src/main/java/io/floci/az/config/EmulatorConfig.java:536	
-floci-az.services.event-grid.default-region	FLOCI_AZ_SERVICES_EVENT_GRID_DEFAULT_REGION	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:542	
-floci-az.services.event-grid.max-delivery-attempts	FLOCI_AZ_SERVICES_EVENT_GRID_MAX_DELIVERY_ATTEMPTS	int	30	30 @ application.yml:405	src/main/java/io/floci/az/config/EmulatorConfig.java:546	
-floci-az.services.managed-identity.enabled	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_ENABLED	boolean	true	true @ application.yml:409	src/main/java/io/floci/az/config/EmulatorConfig.java:613	
-floci-az.services.managed-identity.system-assigned-scope	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_SYSTEM_ASSIGNED_SCOPE	String	subscriptions/00000000-0000-0000-0000-000000000001	subscriptions/${floci-az.services.arm.default-subscription-id} @ application.yml:412	src/main/java/io/floci/az/config/EmulatorConfig.java:622	
-floci-az.services.managed-identity.app-service-enabled	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_APP_SERVICE_ENABLED	boolean	true	true @ application.yml:414	src/main/java/io/floci/az/config/EmulatorConfig.java:631	
-floci-az.services.managed-identity.app-service-path	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_APP_SERVICE_PATH	String	msi/token	msi/token @ application.yml:415	src/main/java/io/floci/az/config/EmulatorConfig.java:635	
-floci-az.services.managed-identity.app-service-header-secret	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_APP_SERVICE_HEADER_SECRET	String	floci-az-msi-secret	floci-az-msi-secret @ application.yml:416	src/main/java/io/floci/az/config/EmulatorConfig.java:639	
-floci-az.services.deployments.enabled	FLOCI_AZ_SERVICES_DEPLOYMENTS_ENABLED	boolean	true	true @ application.yml:407	src/main/java/io/floci/az/config/EmulatorConfig.java:608	
-floci-az.services.container-apps.enabled	FLOCI_AZ_SERVICES_CONTAINER_APPS_ENABLED	boolean	true	true @ application.yml:335	src/main/java/io/floci/az/config/EmulatorConfig.java:887	
-floci-az.services.container-apps.mocked	FLOCI_AZ_SERVICES_CONTAINER_APPS_MOCKED	boolean	true	true @ application.yml:336	src/main/java/io/floci/az/config/EmulatorConfig.java:891	
-floci-az.services.container-apps.dns-suffix	FLOCI_AZ_SERVICES_CONTAINER_APPS_DNS_SUFFIX	String	azurecontainerapps.io	azurecontainerapps.io @ application.yml:337	src/main/java/io/floci/az/config/EmulatorConfig.java:895	
-floci-az.services.container-apps.ingress-timeout-seconds	FLOCI_AZ_SERVICES_CONTAINER_APPS_INGRESS_TIMEOUT_SECONDS	int	60	60 @ application.yml:338	src/main/java/io/floci/az/config/EmulatorConfig.java:899	
-floci-az.services.policy.enabled	FLOCI_AZ_SERVICES_POLICY_ENABLED	boolean	true	true @ application.yml:418	src/main/java/io/floci/az/config/EmulatorConfig.java:648	
-floci-az.services.policy.enforcement	FLOCI_AZ_SERVICES_POLICY_ENFORCEMENT	boolean	true	true @ application.yml:419	src/main/java/io/floci/az/config/EmulatorConfig.java:656	
-floci-az.services.policy.insights	FLOCI_AZ_SERVICES_POLICY_INSIGHTS	boolean	true	true @ application.yml:420	src/main/java/io/floci/az/config/EmulatorConfig.java:663	
-floci-az.services.authorization.enabled	FLOCI_AZ_SERVICES_AUTHORIZATION_ENABLED	boolean	true	true @ application.yml:422	src/main/java/io/floci/az/config/EmulatorConfig.java:672	
-floci-az.services.resource-graph.enabled	FLOCI_AZ_SERVICES_RESOURCE_GRAPH_ENABLED	boolean	true	true @ application.yml:424	src/main/java/io/floci/az/config/EmulatorConfig.java:681	
-floci-az.services.management-groups.enabled	FLOCI_AZ_SERVICES_MANAGEMENT_GROUPS_ENABLED	boolean	true	true @ application.yml:426	src/main/java/io/floci/az/config/EmulatorConfig.java:687	
-floci-az.services.docker-network	FLOCI_AZ_SERVICES_DOCKER_NETWORK	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:518	
-floci-az.services.email.enabled	FLOCI_AZ_SERVICES_EMAIL_ENABLED	boolean	true	true @ application.yml:373	src/main/java/io/floci/az/config/EmulatorConfig.java:366	
-floci-az.services.search.enabled	FLOCI_AZ_SERVICES_SEARCH_ENABLED	boolean	true	true @ application.yml:375	src/main/java/io/floci/az/config/EmulatorConfig.java:417	
-floci-az.services.search.engine.enabled	FLOCI_AZ_SERVICES_SEARCH_ENGINE_ENABLED	boolean	true	true @ application.yml:377	src/main/java/io/floci/az/config/EmulatorConfig.java:468	
-floci-az.services.search.engine.image	FLOCI_AZ_SERVICES_SEARCH_ENGINE_IMAGE	String	solr:10.1.0-slim	solr:10.1.0-slim @ application.yml:378	src/main/java/io/floci/az/config/EmulatorConfig.java:471	
-floci-az.services.search.engine.heap	FLOCI_AZ_SERVICES_SEARCH_ENGINE_HEAP	String	256m	256m @ application.yml:379	src/main/java/io/floci/az/config/EmulatorConfig.java:475	
-floci-az.services.search.engine.start-timeout-seconds	FLOCI_AZ_SERVICES_SEARCH_ENGINE_START_TIMEOUT_SECONDS	int	120	120 @ application.yml:380	src/main/java/io/floci/az/config/EmulatorConfig.java:479	
-floci-az.services.search.vectorizer.mode	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_MODE	String	mock	mock @ application.yml:382	src/main/java/io/floci/az/config/EmulatorConfig.java:437	
-floci-az.services.search.vectorizer.proxy-url	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_PROXY_URL	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:440	
-floci-az.services.search.vectorizer.proxy-api-key	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_PROXY_API_KEY	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:443	
-floci-az.services.search.vectorizer.proxy-model	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_PROXY_MODEL	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:446	
-floci-az.services.search.vectorizer.timeout-seconds	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_TIMEOUT_SECONDS	int	30	30 @ application.yml:386	src/main/java/io/floci/az/config/EmulatorConfig.java:450	
-floci-az.services.search.vectorizer.allow-private-image-urls	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_ALLOW_PRIVATE_IMAGE_URLS	boolean	false	false @ application.yml:387	src/main/java/io/floci/az/config/EmulatorConfig.java:458	
-floci-az.services.iothub.enabled	FLOCI_AZ_SERVICES_IOTHUB_ENABLED	boolean	true	true @ application.yml:389	src/main/java/io/floci/az/config/EmulatorConfig.java:378	
-floci-az.services.iothub.mqtt.enabled	FLOCI_AZ_SERVICES_IOTHUB_MQTT_ENABLED	boolean	false	false @ application.yml:391	src/main/java/io/floci/az/config/EmulatorConfig.java:390	
-floci-az.services.iothub.mqtt.port	FLOCI_AZ_SERVICES_IOTHUB_MQTT_PORT	int	8883	8883 @ application.yml:392	src/main/java/io/floci/az/config/EmulatorConfig.java:397	
-floci-az.services.iothub.mqtt.artemis-image	FLOCI_AZ_SERVICES_IOTHUB_MQTT_ARTEMIS_IMAGE	String	apache/artemis:2.57.0	apache/artemis:2.57.0 @ application.yml:393	src/main/java/io/floci/az/config/EmulatorConfig.java:404	
-floci-az.services.iothub.mqtt.max-pending-bytes	FLOCI_AZ_SERVICES_IOTHUB_MQTT_MAX_PENDING_BYTES	long	10485760	10485760 @ application.yml:394	src/main/java/io/floci/az/config/EmulatorConfig.java:411	
-floci-az.services.cognitive-services.enabled	FLOCI_AZ_SERVICES_COGNITIVE_SERVICES_ENABLED	boolean	true	true @ application.yml:396	src/main/java/io/floci/az/config/EmulatorConfig.java:372	
-floci-az.auth.mode	FLOCI_AZ_AUTH_MODE	String	dev	dev @ application.yml:432	src/main/java/io/floci/az/config/EmulatorConfig.java:1051	
-floci-az.auth.storage-account-keys.*	FLOCI_AZ_AUTH_STORAGE_ACCOUNT_KEYS_*	Map<String, String>		1 set: Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==	src/main/java/io/floci/az/config/EmulatorConfig.java:1057	
-floci-az.docker.log-max-size	FLOCI_AZ_DOCKER_LOG_MAX_SIZE	String	10m	10m @ application.yml:200	src/main/java/io/floci/az/config/EmulatorConfig.java:1379	
-floci-az.docker.log-max-file	FLOCI_AZ_DOCKER_LOG_MAX_FILE	String	3	3 @ application.yml:201	src/main/java/io/floci/az/config/EmulatorConfig.java:1383	
-floci-az.docker.docker-host	FLOCI_AZ_DOCKER_DOCKER_HOST	String	unix:///var/run/docker.sock	unix:///var/run/docker.sock @ application.yml:195	src/main/java/io/floci/az/config/EmulatorConfig.java:1387	
-floci-az.docker.endpoint-mode	FLOCI_AZ_DOCKER_ENDPOINT_MODE	DockerEndpointMode	auto	auto @ application.yml:199	src/main/java/io/floci/az/config/EmulatorConfig.java:1400	
-floci-az.docker.docker-config-path	FLOCI_AZ_DOCKER_DOCKER_CONFIG_PATH	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1403	
-floci-az.docker.resource-namespace	FLOCI_AZ_DOCKER_RESOURCE_NAMESPACE	Optional<String>		 @ application.yml:202	src/main/java/io/floci/az/config/EmulatorConfig.java:1409	
-floci-az.docker.registry-credentials[*].server	FLOCI_AZ_DOCKER_REGISTRY_CREDENTIALS_*__SERVER	String			src/main/java/io/floci/az/config/EmulatorConfig.java:1417	group-default="",list-group
-floci-az.docker.registry-credentials[*].username	FLOCI_AZ_DOCKER_REGISTRY_CREDENTIALS_*__USERNAME	String			src/main/java/io/floci/az/config/EmulatorConfig.java:1418	group-default="",list-group
-floci-az.docker.registry-credentials[*].password	FLOCI_AZ_DOCKER_REGISTRY_CREDENTIALS_*__PASSWORD	String			src/main/java/io/floci/az/config/EmulatorConfig.java:1419	group-default="",list-group
-floci-az.ui.enabled	FLOCI_AZ_UI_ENABLED	boolean	true	true @ application.yml:207	src/main/java/io/floci/az/config/EmulatorConfig.java:1431	
-floci-az.ui.image	FLOCI_AZ_UI_IMAGE	String	floci/floci-ui:0.9.0	floci/floci-ui:0.9.0 @ application.yml:208	src/main/java/io/floci/az/config/EmulatorConfig.java:1435	
-floci-az.ui.port	FLOCI_AZ_UI_PORT	int	4500	4500 @ application.yml:209	src/main/java/io/floci/az/config/EmulatorConfig.java:1439	
-floci-az.ui.internal-port	FLOCI_AZ_UI_INTERNAL_PORT	int	4500	4500 @ application.yml:210	src/main/java/io/floci/az/config/EmulatorConfig.java:1443	
-floci-az.ui.endpoint	FLOCI_AZ_UI_ENDPOINT	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1449	
-floci-az.ui.keep-running-on-shutdown	FLOCI_AZ_UI_KEEP_RUNNING_ON_SHUTDOWN	boolean	false	false @ application.yml:212	src/main/java/io/floci/az/config/EmulatorConfig.java:1453	
-floci-az.cloud.default	FLOCI_AZ_CLOUD_DEFAULT	String	AzureCloud	AzureCloud @ application.yml:158	src/main/java/io/floci/az/config/EmulatorConfig.java:260	
-floci-az.cloud.*.default-location	FLOCI_AZ_CLOUD_*_DEFAULT_LOCATION	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:273	map-group
-floci-az.tenants[*].id	FLOCI_AZ_TENANTS_*__ID	String			src/main/java/io/floci/az/config/EmulatorConfig.java:278	list-group
-floci-az.tenants[*].display-name	FLOCI_AZ_TENANTS_*__DISPLAY_NAME	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:280	list-group
-floci-az.tenants[*].default-domain	FLOCI_AZ_TENANTS_*__DEFAULT_DOMAIN	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:282	list-group
-floci-az.tenants[*].cloud	FLOCI_AZ_TENANTS_*__CLOUD	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:285	list-group
-floci-az.subscriptions[*].id	FLOCI_AZ_SUBSCRIPTIONS_*__ID	String			src/main/java/io/floci/az/config/EmulatorConfig.java:290	list-group
-floci-az.subscriptions[*].tenant-id	FLOCI_AZ_SUBSCRIPTIONS_*__TENANT_ID	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:293	list-group
-floci-az.subscriptions[*].display-name	FLOCI_AZ_SUBSCRIPTIONS_*__DISPLAY_NAME	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:295	list-group
-floci-az.subscriptions[*].state	FLOCI_AZ_SUBSCRIPTIONS_*__STATE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:298	list-group
-floci-az.parity	FLOCI_AZ_PARITY	ParityLevel	compat	compat @ application.yml:111	src/main/java/io/floci/az/config/EmulatorConfig.java:76	
-floci-az.parity-overrides.strict-tokens	FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:216	
-floci-az.parity-overrides.subscription-listing	FLOCI_AZ_PARITY_OVERRIDES_SUBSCRIPTION_LISTING	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:219	
-floci-az.parity-overrides.strict-subscriptions	FLOCI_AZ_PARITY_OVERRIDES_STRICT_SUBSCRIPTIONS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:222	
-floci-az.parity-overrides.resource-group-semantics	FLOCI_AZ_PARITY_OVERRIDES_RESOURCE_GROUP_SEMANTICS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:225	
-floci-az.parity-overrides.resource-group-delete	FLOCI_AZ_PARITY_OVERRIDES_RESOURCE_GROUP_DELETE	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:228	
-floci-az.parity-overrides.strict-resource-groups	FLOCI_AZ_PARITY_OVERRIDES_STRICT_RESOURCE_GROUPS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:231	
-floci-az.parity-overrides.strict-providers	FLOCI_AZ_PARITY_OVERRIDES_STRICT_PROVIDERS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:234	
-floci-az.parity-overrides.strict-names	FLOCI_AZ_PARITY_OVERRIDES_STRICT_NAMES	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:237	
-floci-az.parity-overrides.location-normalize	FLOCI_AZ_PARITY_OVERRIDES_LOCATION_NORMALIZE	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:240	
-floci-az.parity-overrides.strict-locations	FLOCI_AZ_PARITY_OVERRIDES_STRICT_LOCATIONS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:243	
-floci-az.parity-overrides.tenant-scoping	FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:246	
-floci-az.parity-overrides.strict-search-keys	FLOCI_AZ_PARITY_OVERRIDES_STRICT_SEARCH_KEYS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:249	
-floci-az.parity-overrides.strict-storage-keys	FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_KEYS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:252	
+floci-az.port	FLOCI_AZ_PORT	int	4577	4577 @ application.yml:52	src/main/java/io/floci/az/config/EmulatorConfig.java:25	
+floci-az.hostname	FLOCI_AZ_HOSTNAME	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:35	
+floci-az.base-url	FLOCI_AZ_BASE_URL	String	http://localhost:4577	http://localhost:4577 @ application.yml:60	src/main/java/io/floci/az/config/EmulatorConfig.java:29	
+floci-az.storage.mode	FLOCI_AZ_STORAGE_MODE	String	memory	memory @ application.yml:67	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:14	
+floci-az.storage.persistent-path	FLOCI_AZ_STORAGE_PERSISTENT_PATH	String	./data	./data @ application.yml:68	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:18	
+floci-az.storage.host-persistent-path	FLOCI_AZ_STORAGE_HOST_PERSISTENT_PATH	String	${floci-az.storage.persistent-path}	./data @ application.yml:69	src/main/java/io/floci/az/config/EmulatorConfig.java:348	
+floci-az.storage.prune-volumes-on-delete	FLOCI_AZ_STORAGE_PRUNE_VOLUMES_ON_DELETE	boolean	false		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:28	
+floci-az.storage.wal.compaction-interval-ms	FLOCI_AZ_STORAGE_WAL_COMPACTION_INTERVAL_MS	long	30000	30000 @ application.yml:71	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:40	
+floci-az.storage.hybrid.flush-interval	FLOCI_AZ_STORAGE_HYBRID_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:73	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreStorageConfig.java:51	@WithConverter
+floci-az.storage.services.blob.mode	FLOCI_AZ_STORAGE_SERVICES_BLOB_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.blob.flush-interval	FLOCI_AZ_STORAGE_SERVICES_BLOB_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:77	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.queue.mode	FLOCI_AZ_STORAGE_SERVICES_QUEUE_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.queue.flush-interval	FLOCI_AZ_STORAGE_SERVICES_QUEUE_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:80	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.table.mode	FLOCI_AZ_STORAGE_SERVICES_TABLE_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.table.flush-interval	FLOCI_AZ_STORAGE_SERVICES_TABLE_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:83	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.app-config.mode	FLOCI_AZ_STORAGE_SERVICES_APP_CONFIG_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.app-config.flush-interval	FLOCI_AZ_STORAGE_SERVICES_APP_CONFIG_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:85	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.cosmos.mode	FLOCI_AZ_STORAGE_SERVICES_COSMOS_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.cosmos.flush-interval	FLOCI_AZ_STORAGE_SERVICES_COSMOS_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:87	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.key-vault.mode	FLOCI_AZ_STORAGE_SERVICES_KEY_VAULT_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.key-vault.flush-interval	FLOCI_AZ_STORAGE_SERVICES_KEY_VAULT_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:89	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.service-bus.mode	FLOCI_AZ_STORAGE_SERVICES_SERVICE_BUS_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.service-bus.flush-interval	FLOCI_AZ_STORAGE_SERVICES_SERVICE_BUS_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:91	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.sql.mode	FLOCI_AZ_STORAGE_SERVICES_SQL_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.sql.flush-interval	FLOCI_AZ_STORAGE_SERVICES_SQL_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:93	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.monitor.mode	FLOCI_AZ_STORAGE_SERVICES_MONITOR_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.monitor.flush-interval	FLOCI_AZ_STORAGE_SERVICES_MONITOR_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:95	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.container-apps.mode	FLOCI_AZ_STORAGE_SERVICES_CONTAINER_APPS_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.container-apps.flush-interval	FLOCI_AZ_STORAGE_SERVICES_CONTAINER_APPS_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:97	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.email.mode	FLOCI_AZ_STORAGE_SERVICES_EMAIL_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.email.flush-interval	FLOCI_AZ_STORAGE_SERVICES_EMAIL_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:99	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.search.mode	FLOCI_AZ_STORAGE_SERVICES_SEARCH_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.search.flush-interval	FLOCI_AZ_STORAGE_SERVICES_SEARCH_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:101	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.iothub.mode	FLOCI_AZ_STORAGE_SERVICES_IOTHUB_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.iothub.flush-interval	FLOCI_AZ_STORAGE_SERVICES_IOTHUB_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:103	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.cognitive-services.mode	FLOCI_AZ_STORAGE_SERVICES_COGNITIVE_SERVICES_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.cognitive-services.flush-interval	FLOCI_AZ_STORAGE_SERVICES_COGNITIVE_SERVICES_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:105	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.storage.services.directory.mode	FLOCI_AZ_STORAGE_SERVICES_DIRECTORY_MODE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:373	
+floci-az.storage.services.directory.flush-interval	FLOCI_AZ_STORAGE_SERVICES_DIRECTORY_FLUSH_INTERVAL	Duration	PT5S	5s @ application.yml:108	src/main/java/io/floci/az/config/EmulatorConfig.java:378	@WithConverter
+floci-az.dns.extra-suffixes	FLOCI_AZ_DNS_EXTRA_SUFFIXES	Optional<List<String>>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDnsConfig.java:12	
+floci-az.dns.container-fallback-enabled	FLOCI_AZ_DNS_CONTAINER_FALLBACK_ENABLED	boolean	true	true @ application.yml:206	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDnsConfig.java:16	
+floci-az.dns.container-fallback-servers	FLOCI_AZ_DNS_CONTAINER_FALLBACK_SERVERS	List<String>	8.8.8.8,8.8.4.4	8.8.8.8,8.8.4.4 @ application.yml:208	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDnsConfig.java:20	
+floci-az.tls.enabled	FLOCI_AZ_TLS_ENABLED	boolean	false	false @ application.yml:54	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:12	
+floci-az.tls.cert-path	FLOCI_AZ_TLS_CERT_PATH	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:15	
+floci-az.tls.key-path	FLOCI_AZ_TLS_KEY_PATH	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:18	
+floci-az.tls.self-signed	FLOCI_AZ_TLS_SELF_SIGNED	boolean	true	true @ application.yml:55	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:22	
+floci-az.tls.https-port	FLOCI_AZ_TLS_HTTPS_PORT	int	443	443 @ application.yml:59	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreTlsConfig.java:26	
+floci-az.tls.ca-cert-path	FLOCI_AZ_TLS_CA_CERT_PATH	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1325	
+floci-az.tls.ca-key-path	FLOCI_AZ_TLS_CA_KEY_PATH	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1331	
+floci-az.tls.public-hosts	FLOCI_AZ_TLS_PUBLIC_HOSTS	boolean	false	false @ application.yml:58	src/main/java/io/floci/az/config/EmulatorConfig.java:1341	
+floci-az.docker.docker-host	FLOCI_AZ_DOCKER_DOCKER_HOST	String	unix:///var/run/docker.sock	unix:///var/run/docker.sock @ application.yml:213	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:15	
+floci-az.docker.docker-config-path	FLOCI_AZ_DOCKER_DOCKER_CONFIG_PATH	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:18	
+floci-az.docker.log-max-size	FLOCI_AZ_DOCKER_LOG_MAX_SIZE	String	10m	10m @ application.yml:221	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:22	
+floci-az.docker.log-max-file	FLOCI_AZ_DOCKER_LOG_MAX_FILE	String	3	3 @ application.yml:222	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:26	
+floci-az.docker.resource-namespace	FLOCI_AZ_DOCKER_RESOURCE_NAMESPACE	Optional<String>		 @ application.yml:223	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:29	
+floci-az.docker.host-override	FLOCI_AZ_DOCKER_HOST_OVERRIDE	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:36	
+floci-az.docker.network	FLOCI_AZ_DOCKER_NETWORK	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:42	
+floci-az.docker.api-timeout	FLOCI_AZ_DOCKER_API_TIMEOUT	Duration	PT5M		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreDockerConfig.java:50	@WithConverter
+floci-az.docker.endpoint-mode	FLOCI_AZ_DOCKER_ENDPOINT_MODE	DockerEndpointMode	auto	auto @ application.yml:217	src/main/java/io/floci/az/config/EmulatorConfig.java:1359	
+floci-az.docker.publish-loopback	FLOCI_AZ_DOCKER_PUBLISH_LOOPBACK	boolean	false	false @ application.yml:220	src/main/java/io/floci/az/config/EmulatorConfig.java:1369	
+floci-az.docker.registry-credentials[*].server	FLOCI_AZ_DOCKER_REGISTRY_CREDENTIALS_*__SERVER	String			src/main/java/io/floci/az/config/EmulatorConfig.java:1377	group-default="",list-group
+floci-az.docker.registry-credentials[*].username	FLOCI_AZ_DOCKER_REGISTRY_CREDENTIALS_*__USERNAME	String			src/main/java/io/floci/az/config/EmulatorConfig.java:1378	group-default="",list-group
+floci-az.docker.registry-credentials[*].password	FLOCI_AZ_DOCKER_REGISTRY_CREDENTIALS_*__PASSWORD	String			src/main/java/io/floci/az/config/EmulatorConfig.java:1379	group-default="",list-group
+floci-az.init-hooks.dir	FLOCI_AZ_INIT_HOOKS_DIR	Optional<String>			floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:14	
+floci-az.init-hooks.shell-executable	FLOCI_AZ_INIT_HOOKS_SHELL_EXECUTABLE	String	/bin/sh		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:18	
+floci-az.init-hooks.timeout-seconds	FLOCI_AZ_INIT_HOOKS_TIMEOUT_SECONDS	long	30		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:22	
+floci-az.init-hooks.shutdown-grace-period-seconds	FLOCI_AZ_INIT_HOOKS_SHUTDOWN_GRACE_PERIOD_SECONDS	long	2		floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreInitHooksConfig.java:26	
+floci-az.jackson.max-string-length	FLOCI_AZ_JACKSON_MAX_STRING_LENGTH	int	100000000	536870912 @ application.yml:63	floci-core@v0.3.0/runtime/src/main/java/io/floci/core/config/CoreJacksonConfig.java:14	
+floci-az.services.blob.enabled	FLOCI_AZ_SERVICES_BLOB_ENABLED	boolean	true	true @ application.yml:240	src/main/java/io/floci/az/config/EmulatorConfig.java:1030	
+floci-az.services.blob.hierarchical-namespace-accounts	FLOCI_AZ_SERVICES_BLOB_HIERARCHICAL_NAMESPACE_ACCOUNTS	List<String>	devstoreaccount1	devstoreaccount1 @ application.yml:241	src/main/java/io/floci/az/config/EmulatorConfig.java:1033	
+floci-az.services.queue.enabled	FLOCI_AZ_SERVICES_QUEUE_ENABLED	boolean	true	true @ application.yml:243	src/main/java/io/floci/az/config/EmulatorConfig.java:1038	
+floci-az.services.table.enabled	FLOCI_AZ_SERVICES_TABLE_ENABLED	boolean	true	true @ application.yml:245	src/main/java/io/floci/az/config/EmulatorConfig.java:1043	
+floci-az.services.functions.enabled	FLOCI_AZ_SERVICES_FUNCTIONS_ENABLED	boolean	true	true @ application.yml:247	src/main/java/io/floci/az/config/EmulatorConfig.java:1295	
+floci-az.services.functions.mocked	FLOCI_AZ_SERVICES_FUNCTIONS_MOCKED	boolean	false	false @ application.yml:248	src/main/java/io/floci/az/config/EmulatorConfig.java:1303	
+floci-az.services.functions.code-path	FLOCI_AZ_SERVICES_FUNCTIONS_CODE_PATH	String	${user.home}/.floci-az/functions	${user.home}/.floci-az/functions @ application.yml:249	src/main/java/io/floci/az/config/EmulatorConfig.java:1306	
+floci-az.services.functions.ephemeral	FLOCI_AZ_SERVICES_FUNCTIONS_EPHEMERAL	boolean	false	false @ application.yml:250	src/main/java/io/floci/az/config/EmulatorConfig.java:1310	
+floci-az.services.functions.container-idle-timeout-seconds	FLOCI_AZ_SERVICES_FUNCTIONS_CONTAINER_IDLE_TIMEOUT_SECONDS	int	300	300 @ application.yml:251	src/main/java/io/floci/az/config/EmulatorConfig.java:1314	
+floci-az.services.app-config.enabled	FLOCI_AZ_SERVICES_APP_CONFIG_ENABLED	boolean	true	true @ application.yml:253	src/main/java/io/floci/az/config/EmulatorConfig.java:1067	
+floci-az.services.signalr.enabled	FLOCI_AZ_SERVICES_SIGNALR_ENABLED	boolean	true	true @ application.yml:237	src/main/java/io/floci/az/config/EmulatorConfig.java:588	
+floci-az.services.signalr.access-key	FLOCI_AZ_SERVICES_SIGNALR_ACCESS_KEY	String	bG9jYWwtc2lnbmFsci1kZXZlbG9wbWVudC1rZXk=	bG9jYWwtc2lnbmFsci1kZXZlbG9wbWVudC1rZXk= @ application.yml:238	src/main/java/io/floci/az/config/EmulatorConfig.java:592	
+floci-az.services.cosmos.enabled	FLOCI_AZ_SERVICES_COSMOS_ENABLED	boolean	true	true @ application.yml:255	src/main/java/io/floci/az/config/EmulatorConfig.java:1072	
+floci-az.services.cosmos.mocked	FLOCI_AZ_SERVICES_COSMOS_MOCKED	boolean	false	false @ application.yml:256	src/main/java/io/floci/az/config/EmulatorConfig.java:1080	
+floci-az.services.cosmos.engines.startup	FLOCI_AZ_SERVICES_COSMOS_ENGINES_STARTUP	String	on-demand	on-demand @ application.yml:258	src/main/java/io/floci/az/config/EmulatorConfig.java:1089	
+floci-az.services.cosmos.engines.default-api	FLOCI_AZ_SERVICES_COSMOS_ENGINES_DEFAULT_API	String	nosql	nosql @ application.yml:259	src/main/java/io/floci/az/config/EmulatorConfig.java:1092	
+floci-az.services.cosmos.engines.nosql.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_NOSQL_ENABLED	boolean	false	false @ application.yml:261	src/main/java/io/floci/az/config/EmulatorConfig.java:1105	
+floci-az.services.cosmos.engines.nosql.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_NOSQL_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1108	
+floci-az.services.cosmos.engines.nosql.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_NOSQL_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1111	
+floci-az.services.cosmos.engines.mongodb.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_MONGODB_ENABLED	boolean	false	false @ application.yml:264	src/main/java/io/floci/az/config/EmulatorConfig.java:1105	
+floci-az.services.cosmos.engines.mongodb.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_MONGODB_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1108	
+floci-az.services.cosmos.engines.mongodb.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_MONGODB_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1111	
+floci-az.services.cosmos.engines.postgresql.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_POSTGRESQL_ENABLED	boolean	false	false @ application.yml:267	src/main/java/io/floci/az/config/EmulatorConfig.java:1105	
+floci-az.services.cosmos.engines.postgresql.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_POSTGRESQL_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1108	
+floci-az.services.cosmos.engines.postgresql.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_POSTGRESQL_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1111	
+floci-az.services.cosmos.engines.cassandra.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_CASSANDRA_ENABLED	boolean	false	false @ application.yml:270	src/main/java/io/floci/az/config/EmulatorConfig.java:1105	
+floci-az.services.cosmos.engines.cassandra.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_CASSANDRA_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1108	
+floci-az.services.cosmos.engines.cassandra.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_CASSANDRA_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1111	
+floci-az.services.cosmos.engines.gremlin.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_GREMLIN_ENABLED	boolean	false	false @ application.yml:273	src/main/java/io/floci/az/config/EmulatorConfig.java:1105	
+floci-az.services.cosmos.engines.gremlin.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_GREMLIN_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1108	
+floci-az.services.cosmos.engines.gremlin.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_GREMLIN_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1111	
+floci-az.services.cosmos.engines.table.enabled	FLOCI_AZ_SERVICES_COSMOS_ENGINES_TABLE_ENABLED	boolean	false	false @ application.yml:276	src/main/java/io/floci/az/config/EmulatorConfig.java:1105	
+floci-az.services.cosmos.engines.table.image	FLOCI_AZ_SERVICES_COSMOS_ENGINES_TABLE_IMAGE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1108	
+floci-az.services.cosmos.engines.table.port	FLOCI_AZ_SERVICES_COSMOS_ENGINES_TABLE_PORT	Optional<Integer>			src/main/java/io/floci/az/config/EmulatorConfig.java:1111	
+floci-az.services.key-vault.enabled	FLOCI_AZ_SERVICES_KEY_VAULT_ENABLED	boolean	true	true @ application.yml:279	src/main/java/io/floci/az/config/EmulatorConfig.java:1116	
+floci-az.services.event-hub.enabled	FLOCI_AZ_SERVICES_EVENT_HUB_ENABLED	boolean	true	true @ application.yml:281	src/main/java/io/floci/az/config/EmulatorConfig.java:988	
+floci-az.services.event-hub.mocked	FLOCI_AZ_SERVICES_EVENT_HUB_MOCKED	boolean	false	false @ application.yml:284	src/main/java/io/floci/az/config/EmulatorConfig.java:995	
+floci-az.services.event-hub.default-namespace	FLOCI_AZ_SERVICES_EVENT_HUB_DEFAULT_NAMESPACE	String	emulatorNs1	emulatorNs1 @ application.yml:285	src/main/java/io/floci/az/config/EmulatorConfig.java:998	
+floci-az.services.event-hub.entities	FLOCI_AZ_SERVICES_EVENT_HUB_ENTITIES	String	eh1:4	eh1:4 @ application.yml:286	src/main/java/io/floci/az/config/EmulatorConfig.java:1002	
+floci-az.services.event-hub.amqp-port	FLOCI_AZ_SERVICES_EVENT_HUB_AMQP_PORT	int	5672	5672 @ application.yml:287	src/main/java/io/floci/az/config/EmulatorConfig.java:1005	
+floci-az.services.event-hub.amqp-tls-port	FLOCI_AZ_SERVICES_EVENT_HUB_AMQP_TLS_PORT	int	5671	5671 @ application.yml:288	src/main/java/io/floci/az/config/EmulatorConfig.java:1009	
+floci-az.services.event-hub.kafka-enabled	FLOCI_AZ_SERVICES_EVENT_HUB_KAFKA_ENABLED	boolean	false	false @ application.yml:289	src/main/java/io/floci/az/config/EmulatorConfig.java:1012	
+floci-az.services.event-hub.kafka-port	FLOCI_AZ_SERVICES_EVENT_HUB_KAFKA_PORT	int	9093	9093 @ application.yml:290	src/main/java/io/floci/az/config/EmulatorConfig.java:1015	
+floci-az.services.event-hub.artemis-image	FLOCI_AZ_SERVICES_EVENT_HUB_ARTEMIS_IMAGE	String	apache/artemis:2.57.0	apache/artemis:2.57.0 @ application.yml:291	src/main/java/io/floci/az/config/EmulatorConfig.java:1018	
+floci-az.services.event-hub.redpanda-image	FLOCI_AZ_SERVICES_EVENT_HUB_REDPANDA_IMAGE	String	redpandadata/redpanda:v26.3.1	redpandadata/redpanda:v26.3.1 @ application.yml:292	src/main/java/io/floci/az/config/EmulatorConfig.java:1021	
+floci-az.services.event-hub.consumer-groups	FLOCI_AZ_SERVICES_EVENT_HUB_CONSUMER_GROUPS	String	$Default,my-consumer-group	$Default,my-consumer-group @ application.yml:293	src/main/java/io/floci/az/config/EmulatorConfig.java:1025	
+floci-az.services.sql.enabled	FLOCI_AZ_SERVICES_SQL_ENABLED	boolean	true	true @ application.yml:295	src/main/java/io/floci/az/config/EmulatorConfig.java:1122	
+floci-az.services.sql.mocked	FLOCI_AZ_SERVICES_SQL_MOCKED	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:1130	deprecated
+floci-az.services.sql.data-plane.provider	FLOCI_AZ_SERVICES_SQL_DATA_PLANE_PROVIDER	Optional<SqlDataPlaneProvider>			src/main/java/io/floci/az/config/EmulatorConfig.java:1188	
+floci-az.services.sql.accept-eula	FLOCI_AZ_SERVICES_SQL_ACCEPT_EULA	String	N		src/main/java/io/floci/az/config/EmulatorConfig.java:1161	
+floci-az.services.sql.image	FLOCI_AZ_SERVICES_SQL_IMAGE	String	mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04	mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04 @ application.yml:301	src/main/java/io/floci/az/config/EmulatorConfig.java:1165	
+floci-az.services.sql.sa-password	FLOCI_AZ_SERVICES_SQL_SA_PASSWORD	String	FlociAz_Strong123!	FlociAz_Strong123! @ application.yml:302	src/main/java/io/floci/az/config/EmulatorConfig.java:1172	
+floci-az.services.sql.startup-timeout-seconds	FLOCI_AZ_SERVICES_SQL_STARTUP_TIMEOUT_SECONDS	int	60	60 @ application.yml:303	src/main/java/io/floci/az/config/EmulatorConfig.java:1179	
+floci-az.services.sql.default-port	FLOCI_AZ_SERVICES_SQL_DEFAULT_PORT	int	0	0 @ application.yml:304	src/main/java/io/floci/az/config/EmulatorConfig.java:1183	
+floci-az.services.postgres.enabled	FLOCI_AZ_SERVICES_POSTGRES_ENABLED	boolean	true	true @ application.yml:306	src/main/java/io/floci/az/config/EmulatorConfig.java:1213	
+floci-az.services.postgres.mocked	FLOCI_AZ_SERVICES_POSTGRES_MOCKED	boolean	false	false @ application.yml:307	src/main/java/io/floci/az/config/EmulatorConfig.java:1221	
+floci-az.services.postgres.image	FLOCI_AZ_SERVICES_POSTGRES_IMAGE	String	postgres:17-alpine	postgres:17-alpine @ application.yml:308	src/main/java/io/floci/az/config/EmulatorConfig.java:1225	
+floci-az.services.postgres.startup-timeout-seconds	FLOCI_AZ_SERVICES_POSTGRES_STARTUP_TIMEOUT_SECONDS	int	60	60 @ application.yml:309	src/main/java/io/floci/az/config/EmulatorConfig.java:1232	
+floci-az.services.postgres.default-port	FLOCI_AZ_SERVICES_POSTGRES_DEFAULT_PORT	int	0	0 @ application.yml:310	src/main/java/io/floci/az/config/EmulatorConfig.java:1236	
+floci-az.services.mysql.enabled	FLOCI_AZ_SERVICES_MYSQL_ENABLED	boolean	true	true @ application.yml:312	src/main/java/io/floci/az/config/EmulatorConfig.java:1244	
+floci-az.services.mysql.mocked	FLOCI_AZ_SERVICES_MYSQL_MOCKED	boolean	false	false @ application.yml:313	src/main/java/io/floci/az/config/EmulatorConfig.java:1251	
+floci-az.services.mysql.image	FLOCI_AZ_SERVICES_MYSQL_IMAGE	String	mysql:8.0	mysql:8.0 @ application.yml:314	src/main/java/io/floci/az/config/EmulatorConfig.java:1255	
+floci-az.services.mysql.startup-timeout-seconds	FLOCI_AZ_SERVICES_MYSQL_STARTUP_TIMEOUT_SECONDS	int	60	60 @ application.yml:315	src/main/java/io/floci/az/config/EmulatorConfig.java:1259	
+floci-az.services.mysql.default-port	FLOCI_AZ_SERVICES_MYSQL_DEFAULT_PORT	int	0	0 @ application.yml:316	src/main/java/io/floci/az/config/EmulatorConfig.java:1263	
+floci-az.services.maria-db.enabled	FLOCI_AZ_SERVICES_MARIA_DB_ENABLED	boolean	true	true @ application.yml:318	src/main/java/io/floci/az/config/EmulatorConfig.java:1271	
+floci-az.services.maria-db.mocked	FLOCI_AZ_SERVICES_MARIA_DB_MOCKED	boolean	false	false @ application.yml:319	src/main/java/io/floci/az/config/EmulatorConfig.java:1278	
+floci-az.services.maria-db.image	FLOCI_AZ_SERVICES_MARIA_DB_IMAGE	String	mariadb:10.11	mariadb:10.11 @ application.yml:320	src/main/java/io/floci/az/config/EmulatorConfig.java:1282	
+floci-az.services.maria-db.startup-timeout-seconds	FLOCI_AZ_SERVICES_MARIA_DB_STARTUP_TIMEOUT_SECONDS	int	60	60 @ application.yml:321	src/main/java/io/floci/az/config/EmulatorConfig.java:1286	
+floci-az.services.maria-db.default-port	FLOCI_AZ_SERVICES_MARIA_DB_DEFAULT_PORT	int	0	0 @ application.yml:322	src/main/java/io/floci/az/config/EmulatorConfig.java:1290	
+floci-az.services.service-bus.enabled	FLOCI_AZ_SERVICES_SERVICE_BUS_ENABLED	boolean	true	true @ application.yml:324	src/main/java/io/floci/az/config/EmulatorConfig.java:942	
+floci-az.services.service-bus.mocked	FLOCI_AZ_SERVICES_SERVICE_BUS_MOCKED	boolean	true	true @ application.yml:326	src/main/java/io/floci/az/config/EmulatorConfig.java:949	
+floci-az.services.service-bus.start-on-boot	FLOCI_AZ_SERVICES_SERVICE_BUS_START_ON_BOOT	boolean	false	false @ application.yml:328	src/main/java/io/floci/az/config/EmulatorConfig.java:960	
+floci-az.services.service-bus.topology-file	FLOCI_AZ_SERVICES_SERVICE_BUS_TOPOLOGY_FILE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:968	
+floci-az.services.service-bus.amqp-port	FLOCI_AZ_SERVICES_SERVICE_BUS_AMQP_PORT	int	5673	5673 @ application.yml:332	src/main/java/io/floci/az/config/EmulatorConfig.java:971	
+floci-az.services.service-bus.amqp-tls-port	FLOCI_AZ_SERVICES_SERVICE_BUS_AMQP_TLS_PORT	int	5674	5674 @ application.yml:333	src/main/java/io/floci/az/config/EmulatorConfig.java:974	
+floci-az.services.service-bus.artemis-image	FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE	String	apache/artemis:2.57.0	apache/artemis:2.57.0 @ application.yml:334	src/main/java/io/floci/az/config/EmulatorConfig.java:977	
+floci-az.services.service-bus.max-delivery-count	FLOCI_AZ_SERVICES_SERVICE_BUS_MAX_DELIVERY_COUNT	int	10	10 @ application.yml:335	src/main/java/io/floci/az/config/EmulatorConfig.java:980	
+floci-az.services.service-bus.lock-duration-seconds	FLOCI_AZ_SERVICES_SERVICE_BUS_LOCK_DURATION_SECONDS	long	60	60 @ application.yml:336	src/main/java/io/floci/az/config/EmulatorConfig.java:983	
+floci-az.services.aks.enabled	FLOCI_AZ_SERVICES_AKS_ENABLED	boolean	true	true @ application.yml:344	src/main/java/io/floci/az/config/EmulatorConfig.java:873	
+floci-az.services.aks.mocked	FLOCI_AZ_SERVICES_AKS_MOCKED	boolean	false	false @ application.yml:345	src/main/java/io/floci/az/config/EmulatorConfig.java:880	
+floci-az.services.aks.default-image	FLOCI_AZ_SERVICES_AKS_DEFAULT_IMAGE	String	rancher/k3s:v1.37.2-k3s1	rancher/k3s:v1.37.2-k3s1 @ application.yml:346	src/main/java/io/floci/az/config/EmulatorConfig.java:884	
+floci-az.services.aks.api-server-base-port	FLOCI_AZ_SERVICES_AKS_API_SERVER_BASE_PORT	int	6443	6443 @ application.yml:347	src/main/java/io/floci/az/config/EmulatorConfig.java:888	
+floci-az.services.aks.api-server-max-port	FLOCI_AZ_SERVICES_AKS_API_SERVER_MAX_PORT	int	7443	7443 @ application.yml:348	src/main/java/io/floci/az/config/EmulatorConfig.java:892	
+floci-az.services.aks.keep-running-on-shutdown	FLOCI_AZ_SERVICES_AKS_KEEP_RUNNING_ON_SHUTDOWN	boolean	false	false @ application.yml:349	src/main/java/io/floci/az/config/EmulatorConfig.java:896	
+floci-az.services.aci.enabled	FLOCI_AZ_SERVICES_ACI_ENABLED	boolean	true	true @ application.yml:351	src/main/java/io/floci/az/config/EmulatorConfig.java:795	
+floci-az.services.aci.mocked	FLOCI_AZ_SERVICES_ACI_MOCKED	boolean	true	true @ application.yml:352	src/main/java/io/floci/az/config/EmulatorConfig.java:803	
+floci-az.services.aci.base-port	FLOCI_AZ_SERVICES_ACI_BASE_PORT	int	7500	7500 @ application.yml:353	src/main/java/io/floci/az/config/EmulatorConfig.java:811	
+floci-az.services.aci.max-port	FLOCI_AZ_SERVICES_ACI_MAX_PORT	int	7599	7599 @ application.yml:354	src/main/java/io/floci/az/config/EmulatorConfig.java:815	
+floci-az.services.vm.enabled	FLOCI_AZ_SERVICES_VM_ENABLED	boolean	true	true @ application.yml:367	src/main/java/io/floci/az/config/EmulatorConfig.java:820	
+floci-az.services.vm.mocked	FLOCI_AZ_SERVICES_VM_MOCKED	boolean	true	true @ application.yml:368	src/main/java/io/floci/az/config/EmulatorConfig.java:828	
+floci-az.services.vm.default-image	FLOCI_AZ_SERVICES_VM_DEFAULT_IMAGE	String	ubuntu:22.04	ubuntu:22.04 @ application.yml:369	src/main/java/io/floci/az/config/EmulatorConfig.java:832	
+floci-az.services.apim.enabled	FLOCI_AZ_SERVICES_APIM_ENABLED	boolean	true	true @ application.yml:371	src/main/java/io/floci/az/config/EmulatorConfig.java:765	
+floci-az.services.redis.enabled	FLOCI_AZ_SERVICES_REDIS_ENABLED	boolean	true	true @ application.yml:373	src/main/java/io/floci/az/config/EmulatorConfig.java:837	
+floci-az.services.redis.mocked	FLOCI_AZ_SERVICES_REDIS_MOCKED	boolean	false	false @ application.yml:374	src/main/java/io/floci/az/config/EmulatorConfig.java:844	
+floci-az.services.redis.default-image	FLOCI_AZ_SERVICES_REDIS_DEFAULT_IMAGE	String	valkey/valkey:8-alpine	valkey/valkey:8-alpine @ application.yml:375	src/main/java/io/floci/az/config/EmulatorConfig.java:848	
+floci-az.services.redis.base-port	FLOCI_AZ_SERVICES_REDIS_BASE_PORT	int	6379	6379 @ application.yml:376	src/main/java/io/floci/az/config/EmulatorConfig.java:852	
+floci-az.services.redis.max-port	FLOCI_AZ_SERVICES_REDIS_MAX_PORT	int	6399	6399 @ application.yml:377	src/main/java/io/floci/az/config/EmulatorConfig.java:856	
+floci-az.services.redis.max-memory	FLOCI_AZ_SERVICES_REDIS_MAX_MEMORY	String	256mb	256mb @ application.yml:378	src/main/java/io/floci/az/config/EmulatorConfig.java:860	
+floci-az.services.redis.tls-enabled	FLOCI_AZ_SERVICES_REDIS_TLS_ENABLED	boolean	false	false @ application.yml:379	src/main/java/io/floci/az/config/EmulatorConfig.java:868	
+floci-az.services.acr.enabled	FLOCI_AZ_SERVICES_ACR_ENABLED	boolean	true	true @ application.yml:381	src/main/java/io/floci/az/config/EmulatorConfig.java:770	
+floci-az.services.acr.mocked	FLOCI_AZ_SERVICES_ACR_MOCKED	boolean	false	false @ application.yml:382	src/main/java/io/floci/az/config/EmulatorConfig.java:777	
+floci-az.services.acr.default-image	FLOCI_AZ_SERVICES_ACR_DEFAULT_IMAGE	String	registry:2	registry:2 @ application.yml:383	src/main/java/io/floci/az/config/EmulatorConfig.java:781	
+floci-az.services.acr.base-port	FLOCI_AZ_SERVICES_ACR_BASE_PORT	int	5000	5000 @ application.yml:384	src/main/java/io/floci/az/config/EmulatorConfig.java:785	
+floci-az.services.acr.max-port	FLOCI_AZ_SERVICES_ACR_MAX_PORT	int	5099	5099 @ application.yml:385	src/main/java/io/floci/az/config/EmulatorConfig.java:789	
+floci-az.services.monitor.enabled	FLOCI_AZ_SERVICES_MONITOR_ENABLED	boolean	true	true @ application.yml:338	src/main/java/io/floci/az/config/EmulatorConfig.java:566	
+floci-az.services.monitor.activity-log.enabled	FLOCI_AZ_SERVICES_MONITOR_ACTIVITY_LOG_ENABLED	boolean	true	true @ application.yml:340	src/main/java/io/floci/az/config/EmulatorConfig.java:575	
+floci-az.services.monitor.activity-log.capacity	FLOCI_AZ_SERVICES_MONITOR_ACTIVITY_LOG_CAPACITY	int	10000	10000 @ application.yml:341	src/main/java/io/floci/az/config/EmulatorConfig.java:579	
+floci-az.services.monitor.activity-log.page-size	FLOCI_AZ_SERVICES_MONITOR_ACTIVITY_LOG_PAGE_SIZE	int	1000	1000 @ application.yml:342	src/main/java/io/floci/az/config/EmulatorConfig.java:583	
+floci-az.services.entra.enabled	FLOCI_AZ_SERVICES_ENTRA_ENABLED	boolean	true	true @ application.yml:387	src/main/java/io/floci/az/config/EmulatorConfig.java:708	
+floci-az.services.entra.default-tenant-id	FLOCI_AZ_SERVICES_ENTRA_DEFAULT_TENANT_ID	String	00000000-0000-0000-0000-000000000002	00000000-0000-0000-0000-000000000002 @ application.yml:388	src/main/java/io/floci/az/config/EmulatorConfig.java:712	
+floci-az.services.entra.issuer	FLOCI_AZ_SERVICES_ENTRA_ISSUER	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:718	
+floci-az.services.entra.token-lifetime-seconds	FLOCI_AZ_SERVICES_ENTRA_TOKEN_LIFETIME_SECONDS	long	3599	3599 @ application.yml:390	src/main/java/io/floci/az/config/EmulatorConfig.java:722	
+floci-az.services.entra.validate-tokens	FLOCI_AZ_SERVICES_ENTRA_VALIDATE_TOKENS	boolean	false	false @ application.yml:391	src/main/java/io/floci/az/config/EmulatorConfig.java:729	
+floci-az.services.entra.validate-client-credentials	FLOCI_AZ_SERVICES_ENTRA_VALIDATE_CLIENT_CREDENTIALS	boolean	false	false @ application.yml:392	src/main/java/io/floci/az/config/EmulatorConfig.java:737	
+floci-az.services.entra.validate-user-credentials	FLOCI_AZ_SERVICES_ENTRA_VALIDATE_USER_CREDENTIALS	boolean	false	false @ application.yml:393	src/main/java/io/floci/az/config/EmulatorConfig.java:741	
+floci-az.services.entra.signing-key-path	FLOCI_AZ_SERVICES_ENTRA_SIGNING_KEY_PATH	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:747	
+floci-az.services.entra.seed-file	FLOCI_AZ_SERVICES_ENTRA_SEED_FILE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:750	
+floci-az.services.graph.enabled	FLOCI_AZ_SERVICES_GRAPH_ENABLED	boolean	true	true @ application.yml:397	src/main/java/io/floci/az/config/EmulatorConfig.java:760	
+floci-az.services.arm.enabled	FLOCI_AZ_SERVICES_ARM_ENABLED	boolean	true	true @ application.yml:424	src/main/java/io/floci/az/config/EmulatorConfig.java:602	
+floci-az.services.arm.default-subscription-id	FLOCI_AZ_SERVICES_ARM_DEFAULT_SUBSCRIPTION_ID	String	00000000-0000-0000-0000-000000000001	00000000-0000-0000-0000-000000000001 @ application.yml:425	src/main/java/io/floci/az/config/EmulatorConfig.java:610	
+floci-az.services.network.enabled	FLOCI_AZ_SERVICES_NETWORK_ENABLED	boolean	true	true @ application.yml:427	src/main/java/io/floci/az/config/EmulatorConfig.java:616	
+floci-az.services.event-grid.enabled	FLOCI_AZ_SERVICES_EVENT_GRID_ENABLED	boolean	true	true @ application.yml:429	src/main/java/io/floci/az/config/EmulatorConfig.java:551	
+floci-az.services.event-grid.default-region	FLOCI_AZ_SERVICES_EVENT_GRID_DEFAULT_REGION	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:557	
+floci-az.services.event-grid.max-delivery-attempts	FLOCI_AZ_SERVICES_EVENT_GRID_MAX_DELIVERY_ATTEMPTS	int	30	30 @ application.yml:431	src/main/java/io/floci/az/config/EmulatorConfig.java:561	
+floci-az.services.managed-identity.enabled	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_ENABLED	boolean	true	true @ application.yml:435	src/main/java/io/floci/az/config/EmulatorConfig.java:628	
+floci-az.services.managed-identity.system-assigned-scope	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_SYSTEM_ASSIGNED_SCOPE	String	subscriptions/00000000-0000-0000-0000-000000000001	subscriptions/${floci-az.services.arm.default-subscription-id} @ application.yml:438	src/main/java/io/floci/az/config/EmulatorConfig.java:637	
+floci-az.services.managed-identity.app-service-enabled	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_APP_SERVICE_ENABLED	boolean	true	true @ application.yml:440	src/main/java/io/floci/az/config/EmulatorConfig.java:646	
+floci-az.services.managed-identity.app-service-path	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_APP_SERVICE_PATH	String	msi/token	msi/token @ application.yml:441	src/main/java/io/floci/az/config/EmulatorConfig.java:650	
+floci-az.services.managed-identity.app-service-header-secret	FLOCI_AZ_SERVICES_MANAGED_IDENTITY_APP_SERVICE_HEADER_SECRET	String	floci-az-msi-secret	floci-az-msi-secret @ application.yml:442	src/main/java/io/floci/az/config/EmulatorConfig.java:654	
+floci-az.services.deployments.enabled	FLOCI_AZ_SERVICES_DEPLOYMENTS_ENABLED	boolean	true	true @ application.yml:433	src/main/java/io/floci/az/config/EmulatorConfig.java:623	
+floci-az.services.container-apps.enabled	FLOCI_AZ_SERVICES_CONTAINER_APPS_ENABLED	boolean	true	true @ application.yml:356	src/main/java/io/floci/az/config/EmulatorConfig.java:902	
+floci-az.services.container-apps.mocked	FLOCI_AZ_SERVICES_CONTAINER_APPS_MOCKED	boolean	true	true @ application.yml:357	src/main/java/io/floci/az/config/EmulatorConfig.java:906	
+floci-az.services.container-apps.dns-suffix	FLOCI_AZ_SERVICES_CONTAINER_APPS_DNS_SUFFIX	String	azurecontainerapps.io	azurecontainerapps.io @ application.yml:358	src/main/java/io/floci/az/config/EmulatorConfig.java:910	
+floci-az.services.container-apps.ingress-timeout-seconds	FLOCI_AZ_SERVICES_CONTAINER_APPS_INGRESS_TIMEOUT_SECONDS	int	60	60 @ application.yml:359	src/main/java/io/floci/az/config/EmulatorConfig.java:914	
+floci-az.services.app-service.enabled	FLOCI_AZ_SERVICES_APP_SERVICE_ENABLED	boolean	true	true @ application.yml:361	src/main/java/io/floci/az/config/EmulatorConfig.java:921	
+floci-az.services.app-service.mocked	FLOCI_AZ_SERVICES_APP_SERVICE_MOCKED	boolean	true	true @ application.yml:362	src/main/java/io/floci/az/config/EmulatorConfig.java:925	
+floci-az.services.app-service.start-timeout-seconds	FLOCI_AZ_SERVICES_APP_SERVICE_START_TIMEOUT_SECONDS	int	60	60 @ application.yml:363	src/main/java/io/floci/az/config/EmulatorConfig.java:929	
+floci-az.services.app-service.request-timeout-seconds	FLOCI_AZ_SERVICES_APP_SERVICE_REQUEST_TIMEOUT_SECONDS	int	230	230 @ application.yml:364	src/main/java/io/floci/az/config/EmulatorConfig.java:933	
+floci-az.services.app-service.code-path	FLOCI_AZ_SERVICES_APP_SERVICE_CODE_PATH	String	${user.home}/.floci-az/appservice	${user.home}/.floci-az/appservice @ application.yml:365	src/main/java/io/floci/az/config/EmulatorConfig.java:937	
+floci-az.services.policy.enabled	FLOCI_AZ_SERVICES_POLICY_ENABLED	boolean	true	true @ application.yml:444	src/main/java/io/floci/az/config/EmulatorConfig.java:663	
+floci-az.services.policy.enforcement	FLOCI_AZ_SERVICES_POLICY_ENFORCEMENT	boolean	true	true @ application.yml:445	src/main/java/io/floci/az/config/EmulatorConfig.java:671	
+floci-az.services.policy.insights	FLOCI_AZ_SERVICES_POLICY_INSIGHTS	boolean	true	true @ application.yml:446	src/main/java/io/floci/az/config/EmulatorConfig.java:678	
+floci-az.services.authorization.enabled	FLOCI_AZ_SERVICES_AUTHORIZATION_ENABLED	boolean	true	true @ application.yml:448	src/main/java/io/floci/az/config/EmulatorConfig.java:687	
+floci-az.services.resource-graph.enabled	FLOCI_AZ_SERVICES_RESOURCE_GRAPH_ENABLED	boolean	true	true @ application.yml:450	src/main/java/io/floci/az/config/EmulatorConfig.java:696	
+floci-az.services.management-groups.enabled	FLOCI_AZ_SERVICES_MANAGEMENT_GROUPS_ENABLED	boolean	true	true @ application.yml:452	src/main/java/io/floci/az/config/EmulatorConfig.java:702	
+floci-az.services.email.enabled	FLOCI_AZ_SERVICES_EMAIL_ENABLED	boolean	true	true @ application.yml:399	src/main/java/io/floci/az/config/EmulatorConfig.java:383	
+floci-az.services.search.enabled	FLOCI_AZ_SERVICES_SEARCH_ENABLED	boolean	true	true @ application.yml:401	src/main/java/io/floci/az/config/EmulatorConfig.java:434	
+floci-az.services.search.engine.enabled	FLOCI_AZ_SERVICES_SEARCH_ENGINE_ENABLED	boolean	true	true @ application.yml:403	src/main/java/io/floci/az/config/EmulatorConfig.java:485	
+floci-az.services.search.engine.image	FLOCI_AZ_SERVICES_SEARCH_ENGINE_IMAGE	String	solr:10.1.0-slim	solr:10.1.0-slim @ application.yml:404	src/main/java/io/floci/az/config/EmulatorConfig.java:488	
+floci-az.services.search.engine.heap	FLOCI_AZ_SERVICES_SEARCH_ENGINE_HEAP	String	256m	256m @ application.yml:405	src/main/java/io/floci/az/config/EmulatorConfig.java:492	
+floci-az.services.search.engine.start-timeout-seconds	FLOCI_AZ_SERVICES_SEARCH_ENGINE_START_TIMEOUT_SECONDS	int	120	120 @ application.yml:406	src/main/java/io/floci/az/config/EmulatorConfig.java:496	
+floci-az.services.search.vectorizer.mode	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_MODE	String	mock	mock @ application.yml:408	src/main/java/io/floci/az/config/EmulatorConfig.java:454	
+floci-az.services.search.vectorizer.proxy-url	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_PROXY_URL	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:457	
+floci-az.services.search.vectorizer.proxy-api-key	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_PROXY_API_KEY	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:460	
+floci-az.services.search.vectorizer.proxy-model	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_PROXY_MODEL	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:463	
+floci-az.services.search.vectorizer.timeout-seconds	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_TIMEOUT_SECONDS	int	30	30 @ application.yml:412	src/main/java/io/floci/az/config/EmulatorConfig.java:467	
+floci-az.services.search.vectorizer.allow-private-image-urls	FLOCI_AZ_SERVICES_SEARCH_VECTORIZER_ALLOW_PRIVATE_IMAGE_URLS	boolean	false	false @ application.yml:413	src/main/java/io/floci/az/config/EmulatorConfig.java:475	
+floci-az.services.iothub.enabled	FLOCI_AZ_SERVICES_IOTHUB_ENABLED	boolean	true	true @ application.yml:415	src/main/java/io/floci/az/config/EmulatorConfig.java:395	
+floci-az.services.iothub.mqtt.enabled	FLOCI_AZ_SERVICES_IOTHUB_MQTT_ENABLED	boolean	false	false @ application.yml:417	src/main/java/io/floci/az/config/EmulatorConfig.java:407	
+floci-az.services.iothub.mqtt.port	FLOCI_AZ_SERVICES_IOTHUB_MQTT_PORT	int	8883	8883 @ application.yml:418	src/main/java/io/floci/az/config/EmulatorConfig.java:414	
+floci-az.services.iothub.mqtt.artemis-image	FLOCI_AZ_SERVICES_IOTHUB_MQTT_ARTEMIS_IMAGE	String	apache/artemis:2.57.0	apache/artemis:2.57.0 @ application.yml:419	src/main/java/io/floci/az/config/EmulatorConfig.java:421	
+floci-az.services.iothub.mqtt.max-pending-bytes	FLOCI_AZ_SERVICES_IOTHUB_MQTT_MAX_PENDING_BYTES	long	10485760	10485760 @ application.yml:420	src/main/java/io/floci/az/config/EmulatorConfig.java:428	
+floci-az.services.cognitive-services.enabled	FLOCI_AZ_SERVICES_COGNITIVE_SERVICES_ENABLED	boolean	true	true @ application.yml:422	src/main/java/io/floci/az/config/EmulatorConfig.java:389	
+floci-az.auth.mode	FLOCI_AZ_AUTH_MODE	String	dev	dev @ application.yml:459	src/main/java/io/floci/az/config/EmulatorConfig.java:1056	
+floci-az.auth.storage-account-keys.*	FLOCI_AZ_AUTH_STORAGE_ACCOUNT_KEYS_*	Map<String, String>		1 set: Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==	src/main/java/io/floci/az/config/EmulatorConfig.java:1062	
+floci-az.ui.enabled	FLOCI_AZ_UI_ENABLED	boolean	true	true @ application.yml:228	src/main/java/io/floci/az/config/EmulatorConfig.java:1391	
+floci-az.ui.image	FLOCI_AZ_UI_IMAGE	String	floci/floci-ui:0.11.0	floci/floci-ui:0.11.0 @ application.yml:229	src/main/java/io/floci/az/config/EmulatorConfig.java:1395	
+floci-az.ui.port	FLOCI_AZ_UI_PORT	int	4500	4500 @ application.yml:230	src/main/java/io/floci/az/config/EmulatorConfig.java:1399	
+floci-az.ui.internal-port	FLOCI_AZ_UI_INTERNAL_PORT	int	4500	4500 @ application.yml:231	src/main/java/io/floci/az/config/EmulatorConfig.java:1403	
+floci-az.ui.endpoint	FLOCI_AZ_UI_ENDPOINT	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:1409	
+floci-az.ui.keep-running-on-shutdown	FLOCI_AZ_UI_KEEP_RUNNING_ON_SHUTDOWN	boolean	false	false @ application.yml:233	src/main/java/io/floci/az/config/EmulatorConfig.java:1413	
+floci-az.cloud.default	FLOCI_AZ_CLOUD_DEFAULT	String	AzureCloud	AzureCloud @ application.yml:175	src/main/java/io/floci/az/config/EmulatorConfig.java:302	
+floci-az.cloud.*.default-location	FLOCI_AZ_CLOUD_*_DEFAULT_LOCATION	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:315	map-group
+floci-az.tenants[*].id	FLOCI_AZ_TENANTS_*__ID	String			src/main/java/io/floci/az/config/EmulatorConfig.java:320	list-group
+floci-az.tenants[*].display-name	FLOCI_AZ_TENANTS_*__DISPLAY_NAME	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:322	list-group
+floci-az.tenants[*].default-domain	FLOCI_AZ_TENANTS_*__DEFAULT_DOMAIN	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:324	list-group
+floci-az.tenants[*].cloud	FLOCI_AZ_TENANTS_*__CLOUD	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:327	list-group
+floci-az.subscriptions[*].id	FLOCI_AZ_SUBSCRIPTIONS_*__ID	String			src/main/java/io/floci/az/config/EmulatorConfig.java:332	list-group
+floci-az.subscriptions[*].tenant-id	FLOCI_AZ_SUBSCRIPTIONS_*__TENANT_ID	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:335	list-group
+floci-az.subscriptions[*].display-name	FLOCI_AZ_SUBSCRIPTIONS_*__DISPLAY_NAME	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:337	list-group
+floci-az.subscriptions[*].state	FLOCI_AZ_SUBSCRIPTIONS_*__STATE	Optional<String>			src/main/java/io/floci/az/config/EmulatorConfig.java:340	list-group
+floci-az.parity	FLOCI_AZ_PARITY	ParityLevel	compat	compat @ application.yml:114	src/main/java/io/floci/az/config/EmulatorConfig.java:91	
+floci-az.parity-overrides.strict-tokens	FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:252	
+floci-az.parity-overrides.subscription-listing	FLOCI_AZ_PARITY_OVERRIDES_SUBSCRIPTION_LISTING	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:255	
+floci-az.parity-overrides.strict-subscriptions	FLOCI_AZ_PARITY_OVERRIDES_STRICT_SUBSCRIPTIONS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:258	
+floci-az.parity-overrides.resource-group-semantics	FLOCI_AZ_PARITY_OVERRIDES_RESOURCE_GROUP_SEMANTICS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:261	
+floci-az.parity-overrides.resource-group-delete	FLOCI_AZ_PARITY_OVERRIDES_RESOURCE_GROUP_DELETE	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:264	
+floci-az.parity-overrides.strict-resource-groups	FLOCI_AZ_PARITY_OVERRIDES_STRICT_RESOURCE_GROUPS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:267	
+floci-az.parity-overrides.strict-providers	FLOCI_AZ_PARITY_OVERRIDES_STRICT_PROVIDERS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:270	
+floci-az.parity-overrides.strict-names	FLOCI_AZ_PARITY_OVERRIDES_STRICT_NAMES	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:273	
+floci-az.parity-overrides.location-normalize	FLOCI_AZ_PARITY_OVERRIDES_LOCATION_NORMALIZE	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:276	
+floci-az.parity-overrides.strict-locations	FLOCI_AZ_PARITY_OVERRIDES_STRICT_LOCATIONS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:279	
+floci-az.parity-overrides.tenant-scoping	FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:282	
+floci-az.parity-overrides.strict-search-keys	FLOCI_AZ_PARITY_OVERRIDES_STRICT_SEARCH_KEYS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:285	
+floci-az.parity-overrides.strict-storage-keys	FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_KEYS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:288	
+floci-az.parity-overrides.strict-diagnostic-settings	FLOCI_AZ_PARITY_OVERRIDES_STRICT_DIAGNOSTIC_SETTINGS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:291	
+floci-az.parity-overrides.strict-storage-access	FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_ACCESS	Optional<Boolean>			src/main/java/io/floci/az/config/EmulatorConfig.java:294	

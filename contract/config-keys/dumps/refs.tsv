@@ -1,4 +1,8 @@
-floci-aws	origin/main	36e07f1d2d499fb95bfa3d315caeebe90e362e52
-floci-az	origin/main	31a53b8a9ec69bf8cd51e6911f591c67ffb2c875
-floci-gcp	origin/main	d637f2e9b4da075f4f4ad23237e483e73ad52d97
-floci-oci	origin/main	cbc13edc908eada04332113aded65cb56d4ff1cd
+floci-aws	origin/main	0007a15a5edea410dc2eb38658ab5194412f2abb
+floci-az	origin/main	6a6d651ff917126ed563092aae31f385f0160b0c
+floci-gcp	origin/main	0b864ec16cfa1b16be83d3f39e3dd3b44b2a2a13
+floci-oci	origin/main	f27008bc2211c7a11d8c374c114fb876514332f3
+floci-core/aws	v0.3.0	cf4162f31aab1d5ca120e64a1d095d5dedeabf23
+floci-core/az	v0.3.0	cf4162f31aab1d5ca120e64a1d095d5dedeabf23
+floci-core/gcp	v0.3.0	cf4162f31aab1d5ca120e64a1d095d5dedeabf23
+floci-core/oci	v0.3.0	cf4162f31aab1d5ca120e64a1d095d5dedeabf23

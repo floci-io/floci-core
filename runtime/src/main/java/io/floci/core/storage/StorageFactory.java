@@ -4,6 +4,7 @@ import org.jboss.logging.Logger;
 import tools.jackson.core.type.TypeReference;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -22,6 +23,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Creates each service's {@link StorageBackend} in the storage mode its {@link StorageSettings} give it, and owns
@@ -57,7 +60,8 @@ import java.util.function.Supplier;
  *
  * <p><b>Files</b>, under {@link StorageSettings#persistentPath()}, for a store named {@code <name>.json}:
  * <ul>
- *   <li>{@code memory}: none.</li>
+ *   <li>{@code memory}: none. With {@link StorageSettings#memoryLoadOnStart()}, {@code <name>.json} is read once,
+ *   when the store opens, and never written.</li>
  *   <li>{@code persistent}: {@code <name>.json}, rewritten on every change.</li>
  *   <li>{@code hybrid}: {@code <name>.json}, rewritten on the service's flush interval.</li>
  *   <li>{@code wal}: the snapshot {@code <name>-snapshot.json} and the log {@code <name>.wal}, compacted on
@@ -81,6 +85,7 @@ public class StorageFactory {
     private static final Object SCOPED = new Object();
     /** Marks a path brought in through {@link #register}. */
     private static final Object REGISTERED = new Object();
+    private static final Pattern EMULATOR_LOCK_FILE = Pattern.compile("\\.floci(-[A-Za-z0-9-]+)?\\.lock");
 
     /**
      * The directory under the data directory where every emulator keeps its TLS certificate, key and certificate
@@ -96,12 +101,37 @@ public class StorageFactory {
     private final Map<Path, Store> storesByPath = new HashMap<>();
     private final List<HybridStorage<?, ?>> hybridBackends = new ArrayList<>();
     private final List<WalStorage<?, ?>> walBackends = new ArrayList<>();
-    private final List<Runnable> otherShutdowns = new ArrayList<>();
+    // Every backend that runs workers of its own, created or registered: stopped when the directory is released. By
+    // identity, so a backend that compares equal to another is still tracked on its own.
+    private final Set<StorageWorkers> workerBackends = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final class RegisteredShutdown implements Runnable {
+        private final StorageBackend<?, ?> backend;
+        private final Runnable action;
+        private boolean done;
+        private boolean attempted;
+
+        private RegisteredShutdown(StorageBackend<?, ?> backend, Runnable action) {
+            this.backend = backend;
+            this.action = action;
+        }
+
+        @Override
+        public void run() {
+            if (!done) {
+                attempted = true;
+                action.run();
+                done = true;
+            }
+        }
+    }
+
+    private final List<RegisteredShutdown> otherShutdowns = new ArrayList<>();
     // create() loads each backend exactly once and loadAll() only picks up backends that were never loaded, so
     // neither path replays a store that is already live or opens a second WAL writer on top of the first.
     private final Set<StorageBackend<?, ?>> loadedBackends = Collections.newSetFromMap(new IdentityHashMap<>());
     private final List<Runnable> afterLoadHooks = new ArrayList<>();
     private DataDirectoryLock dataDirectoryLock;
+    private boolean closing;
 
     /**
      * How a file was opened, and the view its callers get. {@code opener} is the {@link StoreScoping} that built the
@@ -238,7 +268,7 @@ public class StorageFactory {
         try {
             view = Objects.requireNonNull(scoping.apply(backend), "the scoping view");
         } catch (RuntimeException e) {
-            stopWorkers(backend);
+            stopAfterFailure(backend, e);
             throw e;
         }
         track(file, backend, view, SCOPED, "scoped");
@@ -253,7 +283,9 @@ public class StorageFactory {
      * @param path    the file or directory the backend owns, which identifies it
      * @param backend builds the backend; called only when {@code path} has none yet
      * @param shutdown stops what the backend runs (background writers, open files), after the final flush; a
-     *                 {@link HybridStorage} or {@link WalStorage} is stopped by the factory itself
+     *                 {@link HybridStorage} or {@link WalStorage} is stopped by the factory itself. A backend that
+     *                 implements {@link StorageWorkers} also has its workers stopped, without a final write, when its
+     *                 load fails and when the data directory is released
      * @throws IllegalStateException when another process or factory owns the data directory, or {@code path} is
      *                               already open as a store this factory created
      */
@@ -265,11 +297,23 @@ public class StorageFactory {
         }
         lockDataDirectory();
         B created = Objects.requireNonNull(backend.get(), "backend");
-        loadNew(created);
-        track(path, created, created, REGISTERED, "registered");
+        RegisteredShutdown cleanup = null;
         if (!(created instanceof HybridStorage<?, ?>) && !(created instanceof WalStorage<?, ?>)) {
-            otherShutdowns.add(() -> shutdown.accept(created));
+            cleanup = new RegisteredShutdown(created, () -> shutdown.accept(created));
+            otherShutdowns.add(cleanup);
         }
+        try {
+            loadNew(created);
+        } catch (RuntimeException | Error failure) {
+            if (cleanup != null && created instanceof StorageWorkers workers && !workerBackends.contains(workers)) {
+                cleanup.done = true;
+            }
+            if (cleanup != null && !cleanup.done) {
+                closing = true;
+            }
+            throw failure;
+        }
+        track(path, created, created, REGISTERED, "registered");
         return created;
     }
 
@@ -383,6 +427,10 @@ public class StorageFactory {
      * without following their targets; links to directories stay, since a live store path may pass through one. Live
      * backends keep ownership of their files, so an open WAL writer is never unlinked. Kept paths are resolved before
      * anything is cleared, so a path that cannot be resolved fails the reset with every store unchanged.
+     *
+     * <p>The reset is refused, with every store unchanged, when the data directory holds another emulator's lock
+     * file ({@code .floci-az.lock} in a floci-gcp directory). Lock files stay after an emulator stops, and so do its
+     * stores, so a stopped emulator's lock file blocks the reset as well.
      */
     public synchronized void clearAll(Set<Path> preservedPaths) {
         Objects.requireNonNull(preservedPaths, "preservedPaths");
@@ -391,6 +439,7 @@ public class StorageFactory {
             return;
         }
         lockDataDirectory();
+        refuseSharedDataDirectory(dataDirectoryLock.root());
         Set<Path> protectedPaths = new HashSet<>();
         try {
             // The entry itself, never its target: a tls link to the data directory must not shield the whole tree.
@@ -445,6 +494,30 @@ public class StorageFactory {
         }
     }
 
+    private void refuseSharedDataDirectory(Path root) {
+        String ownLockFile = lockFileName(settings.configPrefix());
+        List<String> otherLockFiles;
+        try (Stream<Path> entries = Files.list(root)) {
+            otherLockFiles = entries
+                    .filter(entry -> {
+                        String name = entry.getFileName().toString();
+                        return EMULATOR_LOCK_FILE.matcher(name).matches() && !name.equals(ownLockFile)
+                                && !Files.isDirectory(entry);
+                    })
+                    .map(entry -> entry.getFileName().toString())
+                    .sorted()
+                    .toList();
+        } catch (IOException | UncheckedIOException e) {
+            throw new StorageException("Failed to check " + dataPath + " for other emulators' lock files", e);
+        }
+        if (!otherLockFiles.isEmpty()) {
+            throw new StorageException("Refusing to reset " + dataPath + ": it holds another emulator's lock file "
+                    + String.join(", ", otherLockFiles) + ", so the reset could delete that emulator's stores."
+                    + " Give each emulator its own data directory; set "
+                    + DataDirectoryLock.persistentPathVariable(settings.configPrefix()) + " to a separate path.");
+        }
+    }
+
     private static void addProtectedPaths(Path path, Set<Path> protectedPaths) throws IOException {
         Path absolute = path.toAbsolutePath();
         if (Files.isSymbolicLink(absolute)) {
@@ -476,10 +549,14 @@ public class StorageFactory {
      * The graceful stop: flushes every store, stops their background writers, closes the WAL writers, then releases
      * the data directory. The final flush runs first: a WAL flush compacts and reopens the writer, so flushing after
      * the stop would leave a writer open that nothing closes. Every step runs even when one fails; the first failure
-     * is then thrown, with the others attached as suppressed. The factory forgets its stores afterwards, so a repeated
-     * call does nothing and nothing writes into a directory it no longer owns.
+     * is then thrown, with the others attached as suppressed. A store whose background workers do not stop, or fail
+     * to, is logged rather than thrown, and keeps the directory locked (see {@link #releaseDataDirectory()}). The
+     * factory forgets its stores only after release succeeds. Pending callbacks and workers keep the directory
+     * locked, and new store opens are rejected until cleanup completes. A repeated call retries incomplete cleanup
+     * without invoking callbacks that already succeeded.
      */
     public synchronized void shutdownAll() {
+        closing = true;
         List<RuntimeException> failures = new ArrayList<>();
         runCollecting(this::flushAll, failures);
         for (HybridStorage<?, ?> hybrid : hybridBackends) {
@@ -492,31 +569,41 @@ public class StorageFactory {
             runCollecting(shutdown, failures);
         }
         runCollecting(this::releaseDataDirectory, failures);
-        allBackends.clear();
-        storesByPath.clear();
-        hybridBackends.clear();
-        walBackends.clear();
-        otherShutdowns.clear();
-        loadedBackends.clear();
+        forgetStores();
         throwFirst(failures);
     }
 
     /**
      * Releases the data directory without a final write, for a stop where {@link #shutdownAll()} never ran (a failed
-     * startup, the producer's disposer). The hybrid and WAL background writers stop first, and the directory stays
-     * locked until this process exits if one of them does not, so no writer of this factory writes into a directory
-     * another emulator may own. Safe to repeat.
+     * startup, the producer's disposer). The background workers of every store that runs them stop first (the
+     * hybrid and WAL stores, and any registered {@link StorageWorkers}), and the directory stays locked until this
+     * process exits if one of them does not, so no writer of this factory writes into a directory another emulator
+     * may own. Once the directory is released the factory forgets its stores, as {@link #shutdownAll()} does: a later
+     * {@link #create} opens the file afresh, a reset no longer keeps a released store's files, and a registered
+     * backend's {@code shutdown} callback, which runs after the final flush, no longer runs. A registered backend
+     * without {@link StorageWorkers} keeps the lock and its callback until graceful shutdown completes its cleanup.
+     * Safe to repeat.
      */
     public synchronized void releaseDataDirectory() {
         if (dataDirectoryLock == null) {
             return;
         }
-        boolean stopped = true;
-        for (HybridStorage<?, ?> hybrid : hybridBackends) {
-            stopped &= hybrid.stopScheduler();
+        // A legacy registered backend offers only a writing shutdown callback. Keep ownership until graceful
+        // shutdown invokes it; dropping it here could leave a worker or open file behind an unlocked directory.
+        if (cleanupPending()) {
+            LOG.errorv("Cleanup for registered storage in {0} is pending; the directory stays locked", dataPath);
+            return;
         }
-        for (WalStorage<?, ?> wal : walBackends) {
-            stopped &= wal.stopScheduler();
+        closing = true;
+        boolean stopped = true;
+        for (StorageWorkers workers : workerBackends) {
+            try {
+                stopped &= workers.stopWorkers();
+            } catch (RuntimeException | Error e) {
+                // Logged, not thrown, so every other store's workers are still stopped.
+                LOG.errorv(e, "A store's workers in {0} failed to stop", dataPath);
+                stopped = false;
+            }
         }
         if (!stopped) {
             LOG.errorv("Storage workers for {0} did not stop; the directory stays locked until this process exits",
@@ -525,16 +612,36 @@ public class StorageFactory {
         }
         dataDirectoryLock.close();
         dataDirectoryLock = null;
+        forgetStores();
     }
 
     /**
-     * Whether the background writers of every hybrid and WAL store this factory created have exited, so none of
-     * them can still write; true for a factory with none. For emulator tests of {@link #shutdownAll()} and
-     * {@link #releaseDataDirectory()}.
+     * Forgets stores only after the directory is released. Pending cleanup and workers remain tracked while the
+     * lock is held; successful registered callbacks are removed so a retry does not invoke them twice.
+     */
+    private void forgetStores() {
+        if (dataDirectoryLock != null) {
+            otherShutdowns.removeIf(cleanup -> cleanup.done);
+            return;
+        }
+        closing = false;
+        allBackends.clear();
+        storesByPath.clear();
+        hybridBackends.clear();
+        walBackends.clear();
+        workerBackends.removeIf(this::reportsStopped);
+        otherShutdowns.clear();
+        loadedBackends.clear();
+    }
+
+    /**
+     * Whether the background workers of every store this factory created or registered that runs them (see
+     * {@link StorageWorkers}) have exited, so none of them can still write; true for a factory with none. For
+     * emulator tests of {@link #shutdownAll()} and {@link #releaseDataDirectory()}. A registered backend without
+     * {@link StorageWorkers} counts as pending until its graceful cleanup succeeds.
      */
     public synchronized boolean workersStopped() {
-        return hybridBackends.stream().allMatch(HybridStorage::isSchedulerTerminated)
-                && walBackends.stream().allMatch(WalStorage::isSchedulerTerminated);
+        return !cleanupPending() && workerBackends.stream().allMatch(this::reportsStopped);
     }
 
     /**
@@ -556,7 +663,7 @@ public class StorageFactory {
         try {
             view = Objects.requireNonNull(opener.scope(backend, store), "the scoping view");
         } catch (RuntimeException e) {
-            stopWorkers(backend);
+            stopAfterFailure(backend, e);
             throw e;
         }
         track(file, backend, view, opener, label);
@@ -564,7 +671,7 @@ public class StorageFactory {
             opener.created(this, view, store);
         } catch (RuntimeException e) {
             untrack(file, backend);
-            stopWorkers(backend);
+            stopAfterFailure(backend, e);
             throw e;
         }
         return view;
@@ -576,7 +683,9 @@ public class StorageFactory {
         Path file = file(fileName);
         LOG.debugv("Creating {0} storage for service {1} (file: {2})", mode, service, file);
         StorageBackend<String, V> backend = switch (mode) {
-            case StorageSettings.MEMORY -> new InMemoryStorage<>();
+            case StorageSettings.MEMORY -> settings.memoryLoadOnStart()
+                    ? new InMemoryStorage<>(file, typeReference)
+                    : new InMemoryStorage<>();
             case StorageSettings.PERSISTENT -> {
                 lockDataDirectory();
                 yield new PersistentStorage<>(file, typeReference);
@@ -614,6 +723,10 @@ public class StorageFactory {
      * overwrite what it persisted.
      */
     private Store existing(Path path, Object opener, String label, String service) {
+        if (closing) {
+            throw new IllegalStateException("Storage cleanup is pending for " + dataPath
+                    + "; complete shutdownAll() before opening stores");
+        }
         Store existing = storesByPath.get(path);
         if (existing == null) {
             return null;
@@ -634,8 +747,12 @@ public class StorageFactory {
         } else if (backend instanceof WalStorage<?, ?> wal) {
             walBackends.add(wal);
         }
+        if (backend instanceof StorageWorkers workers) {
+            workerBackends.add(workers);
+        }
+        boolean unseededMemory = backend instanceof InMemoryStorage<?, ?> memory && !memory.hasSeedFile();
         List<Path> files = backend instanceof WalStorage<?, ?> wal ? wal.files()
-                : backend instanceof InMemoryStorage<?, ?> && opener != REGISTERED ? List.of() : List.of(path);
+                : unseededMemory && opener != REGISTERED ? List.of() : List.of(path);
         storesByPath.put(path, new Store(view, opener, label, files));
     }
 
@@ -645,6 +762,7 @@ public class StorageFactory {
         allBackends.remove(backend);
         hybridBackends.remove(backend);
         walBackends.remove(backend);
+        workerBackends.remove(backend);
         loadedBackends.remove(backend);
     }
 
@@ -656,21 +774,53 @@ public class StorageFactory {
         loadedBackends.add(backend);
     }
 
-    /** Loads a backend not tracked yet; when that fails, stops its background writer before passing it on. */
+    /** Loads a backend not tracked yet; when that fails, stops its background workers before passing it on. */
     private void loadNew(StorageBackend<?, ?> backend) {
         try {
             loadOnce(backend);
-        } catch (RuntimeException e) {
-            stopWorkers(backend);
+        } catch (RuntimeException | Error e) {
+            stopAfterFailure(backend, e);
             throw e;
         }
     }
 
-    private static void stopWorkers(StorageBackend<?, ?> backend) {
-        if (backend instanceof HybridStorage<?, ?> hybrid) {
-            hybrid.stopScheduler();
-        } else if (backend instanceof WalStorage<?, ?> wal) {
-            wal.stopScheduler();
+    /**
+     * Stops the background workers of a backend that failed to open with {@code failure}. A backend whose workers do
+     * not stop, or fail to, stays tracked, so {@link #releaseDataDirectory()} keeps the directory locked and
+     * {@link #workersStopped()} reports it; why is attached to {@code failure} as suppressed.
+     */
+    private void stopAfterFailure(StorageBackend<?, ?> backend, Throwable failure) {
+        if (!(backend instanceof StorageWorkers workers)) {
+            return;
+        }
+        try {
+            if (workers.stopWorkers()) {
+                return;
+            }
+            failure.addSuppressed(new IllegalStateException("Storage workers did not stop after the store failed to "
+                    + "open; the data directory " + dataPath + " stays locked until this process exits"));
+        } catch (RuntimeException | Error stopFailure) {
+            if (stopFailure != failure) {
+                // A stop that throws the failure itself again would otherwise replace it, as it cannot suppress itself.
+                failure.addSuppressed(stopFailure);
+            }
+        }
+        workerBackends.add(workers);
+        closing = true;
+    }
+
+    private boolean cleanupPending() {
+        return otherShutdowns.stream().anyMatch(cleanup -> !cleanup.done
+                && (cleanup.attempted || !(cleanup.backend instanceof StorageWorkers)));
+    }
+
+    /** Whether {@code workers} reports its workers stopped; a status that throws counts as still running. */
+    private boolean reportsStopped(StorageWorkers workers) {
+        try {
+            return workers.workersStopped();
+        } catch (RuntimeException | Error e) {
+            LOG.errorv(e, "A store's workers in {0} could not report whether they stopped", dataPath);
+            return false;
         }
     }
 
