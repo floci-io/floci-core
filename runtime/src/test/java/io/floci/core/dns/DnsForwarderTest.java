@@ -10,6 +10,7 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.SocketException;
 import java.nio.ByteBuffer;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 
@@ -17,6 +18,7 @@ import static io.floci.core.dns.DnsTestPackets.query;
 import static io.floci.core.dns.DnsTestPackets.replyTo;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 
 class DnsForwarderTest {
 
@@ -44,6 +46,27 @@ class DnsForwarderTest {
 
         assertArrayEquals(response,
                 DnsForwarder.forwardToUpstreams(QUERY, List.of("127.0.0.1"), resolver.getLocalPort()));
+    }
+
+    @Test
+    void aResponseLargerThan4096BytesArrivesWhole() throws Exception {
+        byte[] response = replyTo(QUERY, 8000);
+        response[7999] = 1;
+        reply(resolver, response);
+
+        assertArrayEquals(response, DnsForwarder.forward(QUERY, List.of(target())));
+    }
+
+    @Test
+    void theLastOfManyTargetsIsAskedBeforeTheClientGivesUp() throws Exception {
+        byte[] answer = replyTo(QUERY, QUERY.length);
+        reply(resolver, answer);
+        try (DatagramSocket silent = new DatagramSocket(0, InetAddress.getByName("127.0.0.1"))) {
+            DnsTarget dead = new DnsTarget("127.0.0.1", silent.getLocalPort());
+
+            assertArrayEquals(answer, assertTimeout(Duration.ofMillis(4900),
+                    () -> DnsForwarder.forward(QUERY, List.of(dead, dead, dead, dead, target()))));
+        }
     }
 
     @Test

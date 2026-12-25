@@ -53,6 +53,15 @@ class DnsUpstreamsTest {
     }
 
     @Test
+    void readsTabsAndSkipsComments() throws IOException {
+        Path file = Files.writeString(directory.resolve("resolv.conf"),
+                "nameserver\t10.0.0.2\nnameserver 10.0.0.3 # office\nnameserver 10.0.0.4;x\n"
+                        + "#nameserver 10.0.0.5\n;nameserver 10.0.0.6\nnameserver\nnameservers 10.0.0.7\n");
+
+        assertEquals(List.of("10.0.0.2", "10.0.0.3", "10.0.0.4"), DnsUpstreams.nameservers(file));
+    }
+
+    @Test
     void aMissingOrUnreadableResolvConfHasNoNameservers() {
         assertEquals(List.of(), DnsUpstreams.nameservers(directory.resolve("missing")));
         assertEquals(List.of(), DnsUpstreams.nameservers(directory));
