@@ -16,16 +16,19 @@ public final class DnsForwarder {
     private static final Logger LOG = Logger.getLogger(DnsForwarder.class);
 
     /**
-     * EDNS0-capable resolvers (Node/c-ares, glibc) advertise UDP payloads well above the
-     * legacy 512-byte limit; CDN-backed public names return larger responses. Receiving into
-     * a 512-byte buffer silently truncates the datagram and corrupts the forwarded answer.
+     * The largest reply an emulator writes itself. A forwarded one may be larger, as large as the client that sent
+     * the query says it accepts.
      */
     public static final int MAX_UDP_RESPONSE = 4096;
     /**
-     * Per-target timeout. Bounded so trying every upstream stays under a typical 5s client
-     * resolver timeout even in the worst case.
+     * The largest UDP datagram. Receiving into a smaller buffer silently truncates a longer one and corrupts the
+     * forwarded answer.
      */
-    private static final int TIMEOUT_MS = 1500;
+    private static final int MAX_DATAGRAM = 65_535;
+    /** The longest wait for one target. */
+    private static final long TARGET_TIMEOUT_NS = 1_500_000_000L;
+    /** The longest wait for all of them together, under a typical 5s client resolver timeout. */
+    private static final long TOTAL_TIMEOUT_NS = 4_500_000_000L;
 
     private DnsForwarder() {
     }
@@ -38,17 +41,22 @@ public final class DnsForwarder {
     /**
      * Forwards the query to each target in order and returns the first valid UDP response. A datagram
      * that comes from elsewhere, or that does not answer this query, is dropped and the wait goes on.
+     * Each target gets up to 1.5 seconds. When there are too many for that within 4.5 seconds, the ones left share
+     * the time left, so the last one is still asked before the client gives up.
      * Throws the last failure if every target times out or errors, so the caller can log a single warning.
      */
     public static byte[] forward(byte[] query, List<DnsTarget> targets) throws Exception {
         Exception last = null;
+        long end = System.nanoTime() + TOTAL_TIMEOUT_NS;
+        int left = targets.size();
         for (DnsTarget target : targets) {
+            long wait = Math.min(TARGET_TIMEOUT_NS, (end - System.nanoTime()) / left--);
             try (DatagramSocket socket = new DatagramSocket()) {
                 InetAddress address = InetAddress.getByName(target.address());
                 socket.connect(address, target.port());
                 socket.send(new DatagramPacket(query, query.length, address, target.port()));
-                long deadline = System.nanoTime() + TIMEOUT_MS * 1_000_000L;
-                byte[] buf = new byte[MAX_UDP_RESPONSE];
+                long deadline = System.nanoTime() + wait;
+                byte[] buf = new byte[MAX_DATAGRAM];
                 DatagramPacket response = new DatagramPacket(buf, buf.length);
                 while (true) {
                     long remainingNs = deadline - System.nanoTime();

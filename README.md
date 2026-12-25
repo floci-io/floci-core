@@ -63,8 +63,8 @@ writes the packet: records under their own names, the SOA of a negative answer, 
 The pieces under it are usable alone. `DomainNames` matches a name
 against the emulator's suffixes on a label boundary. `DnsPackets.readName` reads a name from a packet and stops at a
 looping or truncated one. `DnsUpstreams` lists the resolvers to forward to: those of `/etc/resolv.conf`, or Docker's
-own, then the configured fallbacks. `DnsForwarder` asks them in turn, waiting up to 1.5 seconds for each, and drops a
-datagram that comes from elsewhere or does not answer the query.
+own, then the configured fallbacks. `DnsForwarder` asks them in turn, waiting up to 1.5 seconds for each and 4.5 for
+all of them, and drops a datagram that comes from elsewhere or does not answer the query.
 
 ## Config keys
 

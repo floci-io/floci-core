@@ -29,14 +29,21 @@ public final class DomainNames {
         return folded == null ? name : new String(folded);
     }
 
-    /** Whether the name matches a configured suffix on a label boundary, ignoring ASCII case. */
+    /**
+     * Whether the name matches a configured suffix on a label boundary, ignoring ASCII case and the trailing dot of
+     * a fully qualified name on either side.
+     */
     public static boolean isWithinAnyIgnoreCase(String name, Iterable<String> suffixes) {
-        String lowerName = asciiLowerCase(name);
+        String lowerName = asciiLowerCase(withoutRootDot(name));
         for (String suffix : suffixes) {
-            if (isWithin(lowerName, asciiLowerCase(suffix))) {
+            if (isWithin(lowerName, asciiLowerCase(withoutRootDot(suffix)))) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static String withoutRootDot(String name) {
+        return name.endsWith(".") ? name.substring(0, name.length() - 1) : name;
     }
 }
