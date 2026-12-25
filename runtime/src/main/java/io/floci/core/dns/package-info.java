@@ -1,7 +1,11 @@
 /**
- * The parts of the emulators' embedded DNS servers that are shared so far: comparing names by domain
- * ({@link io.floci.core.dns.DomainNames}), reading a name from a packet ({@link io.floci.core.dns.DnsPackets}), the
- * upstream resolvers a query goes to ({@link io.floci.core.dns.DnsUpstreams}) and sending it to them
- * ({@link io.floci.core.dns.DnsForwarder}). What an emulator answers itself stays in the emulator.
+ * The emulators' embedded DNS server. {@link io.floci.core.dns.DnsServer} listens, forwards and replies; a
+ * {@link io.floci.core.dns.DnsResolver} decides what happens to each {@link io.floci.core.dns.DnsQuery}, answering with
+ * a {@link io.floci.core.dns.DnsResponse}. {@link io.floci.core.dns.EmulatorNamesResolver} answers the emulator's own
+ * names; zones, routing rules and provider endpoint names stay in the emulator, in a resolver of its own.
+ *
+ * <p>The pieces under it are usable alone: comparing names by domain ({@link io.floci.core.dns.DomainNames}), names in
+ * packets ({@link io.floci.core.dns.DnsPackets}), the upstream resolvers ({@link io.floci.core.dns.DnsUpstreams}) and
+ * sending a query to them ({@link io.floci.core.dns.DnsForwarder}).
  */
 package io.floci.core.dns;
