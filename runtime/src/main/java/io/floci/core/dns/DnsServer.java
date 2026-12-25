@@ -138,7 +138,7 @@ public final class DnsServer {
                 .compose(outcome -> reply(query, outcome, forwardsUnknownNames))
                 .onSuccess(reply -> reply.ifPresent(bytes ->
                         socket.send(Buffer.buffer(bytes), packet.sender().port(), packet.sender().host())))
-                .onFailure(failure -> LOG.warnv("DNS query for {0} failed: {1}", query.name(), failure.getMessage()));
+                .onFailure(failure -> LOG.warnv(failure, "DNS query for {0} failed", query.name()));
     }
 
     private Future<Optional<byte[]>> reply(DnsQuery query, DnsResolver.Outcome outcome, boolean forwardsUnknownNames) {
