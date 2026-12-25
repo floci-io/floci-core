@@ -48,9 +48,19 @@ container under that policy, rebuilding the archive for each attempt. A failed a
 and waited for; if it is still running after five seconds the copy fails rather than start a second writer. When
 the source fails first, the copy reports that failure, with the daemon's error suppressed, and does not retry.
 
-## DNS names and forwarding
+## Embedded DNS
 
-`io.floci.core.dns` holds the parts of the embedded DNS servers every emulator needs. `DomainNames` matches a name
+`io.floci.core.dns.DnsServer` is the UDP DNS server an emulator gives the containers it launches. It is not a bean and
+listens only when told to: the emulator creates it at startup with a `DnsResolver` and its upstream resolvers, calls
+`listenForContainers` with its own address, and passes `containerAddress()` to its containers. `listenForHost` serves
+the host's own resolver on the loopback and refuses names the emulator does not hold.
+
+The resolver decides what happens to each query: an answer, forwarding to chosen resolvers, or the upstreams.
+`EmulatorNamesResolver` answers the emulator's own names with its IPv4 address and an IPv6 query for them with no data.
+An emulator that holds zones or routes queries implements `DnsResolver` and leaves the rest to it. `DnsResponse`
+writes the packet: records under their own names, the SOA of a negative answer, truncation and EDNS.
+
+The pieces under it are usable alone. `DomainNames` matches a name
 against the emulator's suffixes on a label boundary. `DnsPackets.readName` reads a name from a packet and stops at a
 looping or truncated one. `DnsUpstreams` lists the resolvers to forward to: those of `/etc/resolv.conf`, or Docker's
 own, then the configured fallbacks. `DnsForwarder` asks them in turn, waiting up to 1.5 seconds for each and 4.5 for

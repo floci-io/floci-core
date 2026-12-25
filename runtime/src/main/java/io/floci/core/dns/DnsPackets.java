@@ -3,7 +3,7 @@ package io.floci.core.dns;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
-/** Reads DNS wire-format packets. */
+/** Reads and writes names in DNS wire format. */
 public final class DnsPackets {
 
     private static final int MAX_POINTER_DEPTH = 16;
@@ -62,5 +62,26 @@ public final class DnsPackets {
             sb.append(new String(label, StandardCharsets.US_ASCII));
         }
         return sb.toString();
+    }
+
+    /**
+     * {@code name} as uncompressed labels, with or without a trailing dot in the argument.
+     *
+     * @throws IllegalArgumentException when it is empty or over 253 characters, or a label is empty, over 63
+     *         characters or not ASCII
+     */
+    public static byte[] encodeName(String name) {
+        String normalized = name.endsWith(".") ? name.substring(0, name.length() - 1) : name;
+        if (normalized.length() > 253 || normalized.isEmpty()) {
+            throw new IllegalArgumentException("Invalid DNS name: " + name);
+        }
+        ByteBuffer buffer = ByteBuffer.allocate(normalized.length() + 2);
+        for (String label : normalized.split("\\.", -1)) {
+            if (label.isEmpty() || label.length() > 63 || !StandardCharsets.US_ASCII.newEncoder().canEncode(label)) {
+                throw new IllegalArgumentException("Invalid DNS label: " + label);
+            }
+            buffer.put((byte) label.length()).put(label.getBytes(StandardCharsets.US_ASCII));
+        }
+        return buffer.put((byte) 0).array();
     }
 }

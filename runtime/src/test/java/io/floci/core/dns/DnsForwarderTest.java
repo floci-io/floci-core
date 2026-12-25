@@ -9,13 +9,13 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.SocketException;
-import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 
 import static io.floci.core.dns.DnsTestPackets.query;
 import static io.floci.core.dns.DnsTestPackets.replyTo;
+import static io.floci.core.dns.DnsTestPackets.withEdns;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
@@ -134,10 +134,7 @@ class DnsForwarderTest {
 
     @Test
     void theOptRecordOfAnEdnsQueryIsNotComparedWithTheAnswer() throws Exception {
-        byte[] edns = Arrays.copyOf(QUERY, QUERY.length + 11);
-        edns[11] = 1; // arcount
-        ByteBuffer.wrap(edns, QUERY.length, 11)
-                .put((byte) 0).putShort((short) 41).putShort((short) 4096).putInt(0).putShort((short) 0);
+        byte[] edns = withEdns(QUERY, 4096);
         byte[] answer = replyTo(QUERY, QUERY.length);
         reply(resolver, answer);
 

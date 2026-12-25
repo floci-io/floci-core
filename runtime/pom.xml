@@ -39,6 +39,11 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-jackson</artifactId>
         </dependency>
+        <!-- The embedded DNS server's sockets and worker threads (io.floci.core.dns). -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-vertx</artifactId>
+        </dependency>
         <!-- The file storages: JSON files and snapshots, CBOR write-ahead log records. -->
         <dependency>
             <groupId>tools.jackson.core</groupId>
