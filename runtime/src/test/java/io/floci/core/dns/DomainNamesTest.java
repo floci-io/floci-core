@@ -31,6 +31,13 @@ class DomainNamesTest {
     }
 
     @Test
+    void aTrailingDotOnEitherSideIsIgnored() {
+        assertTrue(DomainNames.isWithinAnyIgnoreCase("foo.example.com", List.of("example.com.")));
+        assertTrue(DomainNames.isWithinAnyIgnoreCase("example.com.", List.of("example.com")));
+        assertFalse(DomainNames.isWithinAnyIgnoreCase("foo.example.com", List.of(".", "")));
+    }
+
+    @Test
     void isWithinComparesTheNamesAsGiven() {
         assertTrue(DomainNames.isWithin("a.example.com", "example.com"));
         assertFalse(DomainNames.isWithin("a.Example.com", "example.com"));

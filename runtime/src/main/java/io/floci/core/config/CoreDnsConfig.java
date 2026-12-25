@@ -11,11 +11,17 @@ public interface CoreDnsConfig {
     /** {@code dns.extra-suffixes}: further domain suffixes the server answers with the emulator's address. */
     Optional<List<String>> extraSuffixes();
 
-    /** {@code dns.container-fallback-enabled}: whether names the server does not own are forwarded upstream. */
+    /**
+     * {@code dns.container-fallback-enabled}: whether {@link #containerFallbackServers()} are asked too. When off,
+     * names the server does not own still go to the resolvers of the emulator's own container.
+     */
     @WithDefault("true")
     boolean containerFallbackEnabled();
 
-    /** {@code dns.container-fallback-servers}: the upstream servers names are forwarded to. */
+    /**
+     * {@code dns.container-fallback-servers}: the servers names are forwarded to when the resolvers of the emulator's
+     * own container do not answer.
+     */
     @WithDefault("8.8.8.8,8.8.4.4")
     List<String> containerFallbackServers();
 }

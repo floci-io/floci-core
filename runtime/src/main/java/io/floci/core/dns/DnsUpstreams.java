@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.SequencedSet;
+import java.util.regex.Pattern;
 
 /** The upstream resolvers an emulator forwards the names it does not answer to. */
 public final class DnsUpstreams {
@@ -15,6 +16,7 @@ public final class DnsUpstreams {
     private static final Logger LOG = Logger.getLogger(DnsUpstreams.class);
 
     private static final Path RESOLV_CONF = Path.of("/etc/resolv.conf");
+    private static final Pattern COMMENT = Pattern.compile("[#;].*");
     /** Docker's embedded resolver. */
     private static final String DOCKER_RESOLVER = "127.0.0.11";
 
@@ -63,9 +65,9 @@ public final class DnsUpstreams {
         try {
             if (Files.exists(resolvConf)) {
                 for (String line : Files.readAllLines(resolvConf)) {
-                    line = line.trim();
-                    if (line.startsWith("nameserver ")) {
-                        servers.add(line.substring("nameserver ".length()).trim());
+                    String[] fields = COMMENT.matcher(line).replaceFirst("").trim().split("\\s+");
+                    if (fields.length > 1 && fields[0].equals("nameserver")) {
+                        servers.add(fields[1]);
                     }
                 }
             }
