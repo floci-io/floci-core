@@ -88,7 +88,11 @@ public final class DnsServer {
         }
     }
 
-    Future<DatagramSocket> listenForContainers(String address, int port) {
+    /**
+     * Listens on {@code port} of {@code address} for containers without waiting for the bind or logging it. Port 0
+     * takes a free one, which the socket then tells.
+     */
+    public Future<DatagramSocket> listenForContainers(String address, int port) {
         return listen(address, port, true).map(socket -> {
             containerAddress = address;
             return socket;
@@ -117,8 +121,13 @@ public final class DnsServer {
         return Optional.ofNullable(containerAddress);
     }
 
-    /** Listens on {@code address} only: a wildcard bind can reply from another interface, which clients reject. */
-    Future<DatagramSocket> listen(String address, int port, boolean forwardsUnknownNames) {
+    /**
+     * Listens on {@code port} of {@code address}, without making it the address containers are given. Port 0 takes a
+     * free one. It binds that address only: a wildcard bind can reply from another interface, which clients reject.
+     *
+     * @param forwardsUnknownNames whether names the resolver leaves to the upstreams are forwarded; refused if not
+     */
+    public Future<DatagramSocket> listen(String address, int port, boolean forwardsUnknownNames) {
         DatagramSocket socket = vertx.createDatagramSocket(new DatagramSocketOptions().setIpV6(false));
         return socket.listen(port, address).map(bound -> {
             bound.handler(packet -> handle(bound, packet, address, forwardsUnknownNames));
