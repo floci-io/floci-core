@@ -5,7 +5,8 @@
  * ({@link io.floci.core.docker.ContainerDetector}); the address containers reach it at
  * ({@link io.floci.core.docker.DockerHostResolver}) and the network of its own container
  * ({@link io.floci.core.docker.CurrentContainerNetworkResolver}, passing over networks it made, as
- * {@link io.floci.core.docker.NetworkOwnership} tells); and the hook a service that starts containers implements so they
+ * {@link io.floci.core.docker.NetworkOwnership} tells); the host ports it hands out
+ * ({@link io.floci.core.docker.PortAllocator}); and the hook a service that starts containers implements so they
  * stop with the emulator ({@link io.floci.core.docker.ContainerTeardown}).
  */
 package io.floci.core.docker;

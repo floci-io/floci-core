@@ -48,6 +48,14 @@ container under that policy, rebuilding the archive for each attempt. A failed a
 and waited for; if it is still running after five seconds the copy fails rather than start a second writer. When
 the source fails first, the copy reports that failure, with the daemon's error suppressed, and does not retry.
 
+## Host ports
+
+`io.floci.core.docker.PortAllocator` hands out TCP host ports from a range and keeps them reserved until they are
+released. A port is taken when the allocator reserved it, when a container on the Docker host publishes it, or when it
+cannot be bound here. `allocateIfFree` asks for one port, and `allocateAndStart` moves on to the next while Docker
+refuses the chosen one. A listener the emulator binds itself uses the `ForInProcessListener` methods, for which the ports
+of the emulator's own container are free.
+
 ## Embedded DNS
 
 `io.floci.core.dns.DnsServer` is the UDP DNS server an emulator gives the containers it launches. It is not a bean and

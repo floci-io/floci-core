@@ -3,6 +3,7 @@ package io.floci.core.it;
 import io.floci.core.config.FlociCoreConfig;
 import io.floci.core.docker.ContainerDetector;
 import io.floci.core.docker.DockerHostResolver;
+import io.floci.core.docker.PortAllocator;
 import io.floci.core.lifecycle.InitLifecycleState;
 import io.floci.core.lifecycle.InitializationHook;
 import io.floci.core.storage.PersistentPathValidator;
@@ -34,14 +35,20 @@ class CoreBeansTest {
     DockerHostResolver dockerHostResolver;
 
     @Inject
+    PortAllocator portAllocator;
+
+    @Inject
     PersistentPathValidator persistentPathValidator;
 
     @Test
     void theSharedBeansAreThere() {
         containerDetector.isRunningInContainer();
         assertFalse(initLifecycleState.isBootCompleted());
-        // No Docker client in this application: the address is worked out without one.
+        // No Docker client in this application: the address and the port are worked out without one.
         assertFalse(dockerHostResolver.resolve().isBlank());
+        int port = portAllocator.allocate(19900, 19999);
+        assertFalse(portAllocator.markReserved(port));
+        portAllocator.release(port);
         // The default stored services report the global mode, memory here: nothing is written.
         assertDoesNotThrow(persistentPathValidator::validateAtBoot);
         assertEquals(List.of(new File("/etc/floci-it/init/boot.d")),
