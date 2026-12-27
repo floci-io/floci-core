@@ -199,6 +199,18 @@ class PortAllocatorTest {
         assertEquals(19900, allocator.allocate(19900, 19901), "the chosen port must be released");
     }
 
+    @Test
+    void allocateAndStartReleasesThePortWhenTheStartThrowsAnError() {
+        PortAllocator allocator = new HostBlindPortAllocator();
+        Error failure = new NoClassDefFoundError("missing");
+
+        assertSame(failure, assertThrows(Error.class, () -> allocator.allocateAndStart(19900, 19901, port -> {
+            throw failure;
+        })));
+
+        assertEquals(19900, allocator.allocate(19900, 19901), "the chosen port must be released");
+    }
+
     /** Skips the host probe, so the same ports are free on any machine. */
     private static final class HostBlindPortAllocator extends PortAllocator {
 

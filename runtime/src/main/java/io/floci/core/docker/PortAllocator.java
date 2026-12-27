@@ -163,6 +163,9 @@ public class PortAllocator {
                     refused.add(port);
                     LOG.warnv("Docker reports host port {0} in use; trying another port in {1}-{2}",
                             String.valueOf(port), String.valueOf(basePort), String.valueOf(maxPort));
+                } catch (Error e) {
+                    release(port);
+                    throw e;
                 }
             }
         } finally {
