@@ -80,7 +80,9 @@ class PortAllocatorTest {
 
         assertEquals(OptionalInt.empty(), allocator.allocateIfFree(0));
         assertEquals(OptionalInt.empty(), allocator.allocateIfFree(-1));
+        assertEquals(OptionalInt.empty(), allocator.allocateIfFree(65_536));
         assertEquals(OptionalInt.empty(), allocator.allocateIfFreeForInProcessListener(0));
+        assertEquals(OptionalInt.empty(), allocator.allocateIfFreeForInProcessListener(65_536));
     }
 
     @Test

@@ -33,6 +33,7 @@ public class PortAllocator {
 
     private static final Logger LOG = Logger.getLogger(PortAllocator.class);
     private static final int SHORT_ID_LENGTH = 12;
+    private static final int MAX_PORT = 65_535;
 
     // Ports handed out here that Docker may not have bound yet, so concurrent launches never share one.
     private final Set<Integer> reserved = new ConcurrentSkipListSet<>();
@@ -87,7 +88,7 @@ public class PortAllocator {
      * the port it had.
      */
     public synchronized OptionalInt allocateIfFree(int port) {
-        return port > 0 ? reserveIfAvailable(port, publishedHostPorts(null)) : OptionalInt.empty();
+        return isPortNumber(port) ? reserveIfAvailable(port, publishedHostPorts(null)) : OptionalInt.empty();
     }
 
     /**
@@ -96,7 +97,7 @@ public class PortAllocator {
      * a restart again.
      */
     public synchronized OptionalInt allocateIfFreeForInProcessListener(int port) {
-        return port > 0 ? reserveIfAvailable(port, publishedHostPorts(ownContainer())) : OptionalInt.empty();
+        return isPortNumber(port) ? reserveIfAvailable(port, publishedHostPorts(ownContainer())) : OptionalInt.empty();
     }
 
     /**
@@ -196,6 +197,10 @@ public class PortAllocator {
         throw new RuntimeException("No free port available in range " + basePort + "-" + maxPort);
     }
 
+    private static boolean isPortNumber(int port) {
+        return port > 0 && port <= MAX_PORT;
+    }
+
     private OptionalInt reserveIfAvailable(int port, Set<Integer> published) {
         if (reserved.contains(port) || published.contains(port) || !isPortFree(port)) {
             return OptionalInt.empty();
@@ -234,8 +239,8 @@ public class PortAllocator {
                     continue;
                 }
                 for (ContainerPort port : ports) {
-                    // A port published over UDP alone leaves the TCP port of the same number free.
-                    if (port.getPublicPort() != null && !"udp".equalsIgnoreCase(port.getType())) {
+                    // A port published over UDP or SCTP alone leaves the TCP port of the same number free.
+                    if (port.getPublicPort() != null && isTcp(port)) {
                         published.add(port.getPublicPort());
                     }
                 }
@@ -245,6 +250,11 @@ public class PortAllocator {
             LOG.debugv("Could not list the host ports Docker containers publish: {0}", e.getMessage());
             return Set.of();
         }
+    }
+
+    // One listed without a type counts as TCP, Docker's default.
+    private static boolean isTcp(ContainerPort port) {
+        return port.getType() == null || "tcp".equalsIgnoreCase(port.getType());
     }
 
     // A container's id starts with the short id Docker gives it as its hostname, twelve characters; a name is listed

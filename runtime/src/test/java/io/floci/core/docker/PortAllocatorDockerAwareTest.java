@@ -192,16 +192,18 @@ class PortAllocatorDockerAwareTest {
     }
 
     @Test
-    void aPortPublishedOverUdpAloneLeavesTheTcpPortFree() {
+    void aPortPublishedOverUdpOrSctpAloneLeavesTheTcpPortFree() {
         Container sibling = container("fedcba987654" + "d".repeat(52), "other");
         when(sibling.getPorts()).thenReturn(new ContainerPort[] {
                 new ContainerPort().withPublicPort(19900).withType("udp"),
                 new ContainerPort().withPublicPort(19901).withType("udp"),
-                new ContainerPort().withPublicPort(19901).withType("tcp")});
+                new ContainerPort().withPublicPort(19901).withType("tcp"),
+                new ContainerPort().withPublicPort(19902).withType("sctp")});
         PortAllocator allocator = new PortAllocator(dockerListing(sibling));
 
         assertEquals(OptionalInt.of(19900), allocator.allocateIfFree(19900));
         assertEquals(OptionalInt.empty(), allocator.allocateIfFree(19901));
+        assertEquals(OptionalInt.of(19902), allocator.allocateIfFree(19902));
     }
 
     @Test
