@@ -6,6 +6,7 @@ import io.floci.core.docker.DockerHostResolver;
 import io.floci.core.docker.PortAllocator;
 import io.floci.core.lifecycle.InitLifecycleState;
 import io.floci.core.lifecycle.InitializationHook;
+import io.floci.core.lifecycle.InitializationHooksRunner;
 import io.floci.core.storage.PersistentPathValidator;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -38,6 +39,9 @@ class CoreBeansTest {
     PortAllocator portAllocator;
 
     @Inject
+    InitializationHooksRunner initializationHooksRunner;
+
+    @Inject
     PersistentPathValidator persistentPathValidator;
 
     @Test
@@ -51,6 +55,7 @@ class CoreBeansTest {
         portAllocator.release(port);
         // The default stored services report the global mode, memory here: nothing is written.
         assertDoesNotThrow(persistentPathValidator::validateAtBoot);
+        assertFalse(initializationHooksRunner.hasHooks(InitializationHook.BOOT));
         assertEquals(List.of(new File("/etc/floci-it/init/boot.d")),
                 InitializationHook.BOOT.getPrimaryPaths(InitializationHook.root(config.initHooks())));
     }

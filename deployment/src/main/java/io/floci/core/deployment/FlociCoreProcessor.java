@@ -13,7 +13,9 @@ import io.floci.core.docker.PortAllocator;
 import io.floci.core.identity.EmulatorIdentity;
 import io.floci.core.identity.EmulatorIdentityProducer;
 import io.floci.core.json.QuarkusJacksonCustomizers;
+import io.floci.core.lifecycle.HookScriptExecutor;
 import io.floci.core.lifecycle.InitLifecycleState;
+import io.floci.core.lifecycle.InitializationHooksRunner;
 import io.floci.core.storage.DefaultStoredServices;
 import io.floci.core.storage.PersistentPathValidator;
 import io.floci.core.tls.CertificateMetadata;
@@ -82,7 +84,8 @@ class FlociCoreProcessor {
         return AdditionalBeanBuildItem.builder()
                 .addBeanClasses(DockerHostResolver.class, CurrentContainerNetworkResolver.class,
                         DefaultNetworkOwnership.class, DefaultDockerClients.class, PersistentPathValidator.class,
-                        DefaultStoredServices.class, PortAllocator.class)
+                        DefaultStoredServices.class, PortAllocator.class, HookScriptExecutor.class,
+                        InitializationHooksRunner.class)
                 .build();
     }
 

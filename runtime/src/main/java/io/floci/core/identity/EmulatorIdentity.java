@@ -6,6 +6,7 @@ import io.floci.core.storage.WalDialect;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The values core needs from the emulator that are not configuration: they name the emulator rather than tune it.
@@ -42,6 +43,17 @@ public interface EmulatorIdentity {
      */
     default List<Path> compatInitHookRoots() {
         return List.of();
+    }
+
+    /**
+     * Environment variables init-hook scripts get beside the emulator's own ones, for compatibility with another
+     * tool's settings (floci-aws passes its LocalStack settings on as {@code FLOCI_*}). A variable already set keeps
+     * its value. None by default.
+     *
+     * @param environment the emulator's own environment
+     */
+    default Map<String, String> initHookEnvironment(Map<String, String> environment) {
+        return Map.of();
     }
 
     /**
