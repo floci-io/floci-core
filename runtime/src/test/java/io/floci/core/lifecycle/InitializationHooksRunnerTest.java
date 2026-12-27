@@ -26,6 +26,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class InitializationHooksRunnerTest {
@@ -107,6 +108,28 @@ class InitializationHooksRunnerTest {
 
         assertSame(io, assertThrows(IOException.class, () -> linux().run(InitializationHook.READY)));
         assertSame(interrupted, assertThrows(InterruptedException.class, () -> linux().run(InitializationHook.READY)));
+    }
+
+    @Test
+    void aScriptThatCannotStartIsRecorded() throws Exception {
+        File script = script(ready, "10-bootstrap.sh");
+        doThrow(new IOException("Cannot run program")).when(executor).run(script);
+
+        assertThrows(IOException.class, () -> linux().run(InitializationHook.READY));
+
+        assertEquals(List.of(new ScriptRecord(script.getAbsolutePath(), "error", 1)),
+                state.getScripts(InitializationHook.READY));
+    }
+
+    @Test
+    void aDirectoryNamedLikeAScriptIsIgnoredAndALinkToAScriptRuns(@TempDir Path elsewhere) throws Exception {
+        Files.createDirectory(ready.resolve("10-nested.sh"));
+        Path link = Files.createSymbolicLink(ready.resolve("20-link.sh"), script(elsewhere, "seed.sh").toPath());
+
+        linux().run(InitializationHook.READY);
+
+        verify(executor).run(link.toFile());
+        verifyNoMoreInteractions(executor);
     }
 
     @Test
