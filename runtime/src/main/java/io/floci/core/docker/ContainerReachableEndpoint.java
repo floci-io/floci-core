@@ -9,6 +9,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Computes the emulator's base URL reachable from <em>inside</em> a Docker container that the emulator launches.
@@ -55,13 +56,26 @@ public class ContainerReachableEndpoint {
 
     /** Uses the Docker host when the container does not receive the emulator's DNS resolver. */
     public String baseUrl(boolean useEmbeddedDns) {
-        return "http://" + host(useEmbeddedDns) + ":" + port();
+        return httpUrl(host(useEmbeddedDns, dockerHostResolver::resolve));
     }
 
-    private String host(boolean useEmbeddedDns) {
+    /**
+     * {@link #baseUrl(boolean)} for a container on {@code network}. Where the URL names the Docker host, it is the
+     * address {@link DockerHostResolver#resolveOn(String)} gives: Docker isolates one user-defined network from
+     * another, so a container may not reach the emulator at its address on a network it is not on.
+     */
+    public String baseUrl(boolean useEmbeddedDns, String network) {
+        return httpUrl(host(useEmbeddedDns, () -> dockerHostResolver.resolveOn(network)));
+    }
+
+    private String httpUrl(String host) {
+        return "http://" + host + ":" + port();
+    }
+
+    private String host(boolean useEmbeddedDns, Supplier<String> dockerHost) {
         return useEmbeddedDns && containerDns.getServerIp().isPresent()
                 ? config.hostname().orElse(EmulatorNamesResolver.DEFAULT_SUFFIX)
-                : dockerHostResolver.resolve();
+                : dockerHost.get();
     }
 
     /** The port of {@link #baseUrl()}: the one a launched container can reach the emulator on. */
@@ -85,10 +99,19 @@ public class ContainerReachableEndpoint {
      * name a user-provided certificate was not issued for.
      */
     public Optional<String> httpsBaseUrl(boolean useEmbeddedDns) {
+        return httpsUrl(useEmbeddedDns, dockerHostResolver::resolve);
+    }
+
+    /** {@link #httpsBaseUrl(boolean)} for a container on {@code network}, as {@link #baseUrl(boolean, String)}. */
+    public Optional<String> httpsBaseUrl(boolean useEmbeddedDns, String network) {
+        return httpsUrl(useEmbeddedDns, () -> dockerHostResolver.resolveOn(network));
+    }
+
+    private Optional<String> httpsUrl(boolean useEmbeddedDns, Supplier<String> dockerHost) {
         if (!config.tls().enabled()) {
             return Optional.empty();
         }
-        String host = host(useEmbeddedDns);
+        String host = host(useEmbeddedDns, dockerHost);
         return servedCertificate.serves(host) ? Optional.of("https://" + host + ":" + port()) : Optional.empty();
     }
 }

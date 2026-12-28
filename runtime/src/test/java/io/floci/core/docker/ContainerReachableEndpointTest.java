@@ -174,4 +174,55 @@ class ContainerReachableEndpointTest {
 
         assertEquals("http://172.18.0.2:4566", endpoint(4566).preferHttpsBaseUrl());
     }
+
+    @Test
+    void aContainerOnAnotherNetworkGetsTheAddressThere() {
+        hostMappedTo4811();
+        lenient().when(containerDns.getServerIp()).thenReturn(Optional.of("172.18.0.2"));
+        lenient().when(dockerHostResolver.resolve()).thenReturn("172.18.0.2");
+        when(dockerHostResolver.resolveOn("vpc-net")).thenReturn("172.30.0.5");
+
+        assertEquals("http://172.30.0.5:4566", endpoint.baseUrl(false, "vpc-net"));
+        assertEquals("http://172.18.0.2:4566", endpoint.baseUrl(false));
+    }
+
+    @Test
+    void theNetworkDoesNotChangeTheNameUsedWithEmbeddedDns() {
+        hostMappedTo4811();
+        when(containerDns.getServerIp()).thenReturn(Optional.of("172.18.0.2"));
+
+        assertEquals("http://" + EmulatorNamesResolver.DEFAULT_SUFFIX + ":4566", endpoint.baseUrl(true, "vpc-net"));
+        verifyNoInteractions(dockerHostResolver);
+    }
+
+    @Test
+    void theNetworkIsUsedWhenEmbeddedDnsIsNotRunning() {
+        hostMappedTo4811();
+        when(containerDns.getServerIp()).thenReturn(Optional.empty());
+        when(dockerHostResolver.resolveOn("vpc-net")).thenReturn("172.30.0.5");
+
+        assertEquals("http://172.30.0.5:4566", endpoint.baseUrl(true, "vpc-net"));
+    }
+
+    @Test
+    void httpsOnANetworkNeedsACertificateThatNamesTheAddressThere() {
+        when(tls.enabled()).thenReturn(true);
+        when(config.port()).thenReturn(4566);
+        when(dockerHostResolver.resolve()).thenReturn("172.18.0.2");
+        when(dockerHostResolver.resolveOn("vpc-net")).thenReturn("172.30.0.5");
+        when(dockerHostResolver.resolveOn("other-net")).thenReturn("172.31.0.5");
+        when(servedCertificate.serves("172.18.0.2")).thenReturn(true);
+        when(servedCertificate.serves("172.30.0.5")).thenReturn(true);
+
+        assertEquals(Optional.of("https://172.30.0.5:4566"), endpoint(4510).httpsBaseUrl(false, "vpc-net"));
+        assertEquals(Optional.empty(), endpoint(4510).httpsBaseUrl(false, "other-net"));
+    }
+
+    @Test
+    void httpsOnANetworkIsEmptyWithTlsOff() {
+        when(tls.enabled()).thenReturn(false);
+
+        assertEquals(Optional.empty(), endpoint(4566).httpsBaseUrl(false, "vpc-net"));
+        verifyNoInteractions(servedCertificate);
+    }
 }
