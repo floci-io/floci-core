@@ -3,7 +3,7 @@ package io.floci.core.xml;
 /**
  * Fluent, allocation-efficient XML builder backed by a plain {@link StringBuilder}.
  *
- * <p>All content written via {@link #elem} and {@link #start} is automatically escaped.
+ * <p>Text written via {@link #elem} is automatically escaped; names and namespaces are written as given.
  * Pre-built XML fragments can be injected without re-escaping via {@link #raw}.
  *
  * <pre>{@code
@@ -26,7 +26,10 @@ public final class XmlBuilder {
         this.sb = new StringBuilder(expectedLength);
     }
 
-    /** Opens {@code <element xmlns="xmlns">}. Omits the xmlns attribute when {@code xmlns} is null. */
+    /**
+     * Opens {@code <element xmlns="xmlns">}. Omits the xmlns attribute when {@code xmlns} is null.
+     * {@code xmlns} is not escaped: a caller whose namespace may need it passes it through {@link #escape}.
+     */
     public XmlBuilder start(String element, String xmlns) {
         sb.append('<').append(element);
         if (xmlns != null) {
@@ -43,8 +46,8 @@ public final class XmlBuilder {
 
     /**
      * Opens {@code <element attr1="val1" attr2="val2" ...>}.
-     * Attribute values are escaped. {@code nameValuePairs} must be an even-length array
-     * of alternating name/value strings.
+     * Attribute values are escaped, except tabs and line feeds, which an XML parser reads back as spaces.
+     * {@code nameValuePairs} must be an even-length array of alternating name/value strings.
      */
     public XmlBuilder startAttr(String element, String... nameValuePairs) {
         sb.append('<').append(element);
@@ -58,7 +61,8 @@ public final class XmlBuilder {
 
     /**
      * Appends a self-closing element: {@code <element attr1="val1" .../>}.
-     * Attribute values are escaped. {@code nameValuePairs} must be even-length.
+     * Attribute values are escaped, except tabs and line feeds, which an XML parser reads back as spaces.
+     * {@code nameValuePairs} must be even-length.
      */
     public XmlBuilder selfClose(String element, String... nameValuePairs) {
         sb.append('<').append(element);

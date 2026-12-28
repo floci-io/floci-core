@@ -26,8 +26,10 @@ import java.util.Map;
  * namespace-qualified {@code <s3:Key>} elements match by local name.
  * Handles whitespace variations and CDATA sections correctly.
  *
- * <p>All methods silently return empty collections on malformed input so that
- * callers receive the same result they would have from a non-matching regex.
+ * <p>{@link #childElementNames} and the {@code extract} methods that return text do not report malformed input: they
+ * return what they read before the error, which may be nothing. A caller that must refuse a malformed
+ * document checks it first, for example with {@link #parseDocumentElementTree}. A group nested in a
+ * group of the same name is not supported by the methods that extract groups or pairs.
  */
 public final class XmlParser {
 
