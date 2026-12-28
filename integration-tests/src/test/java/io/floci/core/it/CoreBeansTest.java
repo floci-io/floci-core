@@ -2,6 +2,7 @@ package io.floci.core.it;
 
 import io.floci.core.config.FlociCoreConfig;
 import io.floci.core.docker.ContainerDetector;
+import io.floci.core.docker.ContainerReachableEndpoint;
 import io.floci.core.docker.DockerHostResolver;
 import io.floci.core.docker.PortAllocator;
 import io.floci.core.lifecycle.InitLifecycleState;
@@ -18,6 +19,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The beans core provides are injectable without any setup by the application. */
 @QuarkusTest
@@ -36,6 +38,9 @@ class CoreBeansTest {
     DockerHostResolver dockerHostResolver;
 
     @Inject
+    ContainerReachableEndpoint containerReachableEndpoint;
+
+    @Inject
     PortAllocator portAllocator;
 
     @Inject
@@ -50,6 +55,10 @@ class CoreBeansTest {
         assertFalse(initLifecycleState.isBootCompleted());
         // No Docker client in this application: the address and the port are worked out without one.
         assertFalse(dockerHostResolver.resolve().isBlank());
+        // Neither a DNS server for containers nor a certificate is provided: the defaults apply.
+        assertEquals("http://" + dockerHostResolver.resolve() + ":" + containerReachableEndpoint.port(),
+                containerReachableEndpoint.baseUrl());
+        assertTrue(containerReachableEndpoint.httpsBaseUrl(true).isEmpty());
         int port = portAllocator.allocate(19900, 19999);
         assertFalse(portAllocator.markReserved(port));
         portAllocator.release(port);
