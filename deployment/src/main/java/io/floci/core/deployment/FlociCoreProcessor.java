@@ -4,7 +4,9 @@ import io.floci.core.CoreVersion;
 import io.floci.core.config.FlociCoreConfig;
 import io.floci.core.config.FlociCoreConfigRecorder;
 import io.floci.core.config.LegacyKeysConfigBuilder;
+import io.floci.core.dns.NoContainerDns;
 import io.floci.core.docker.ContainerDetector;
+import io.floci.core.docker.ContainerReachableEndpoint;
 import io.floci.core.docker.CurrentContainerNetworkResolver;
 import io.floci.core.docker.DefaultDockerClients;
 import io.floci.core.docker.DefaultNetworkOwnership;
@@ -19,6 +21,7 @@ import io.floci.core.lifecycle.InitializationHooksRunner;
 import io.floci.core.storage.DefaultStoredServices;
 import io.floci.core.storage.PersistentPathValidator;
 import io.floci.core.tls.CertificateMetadata;
+import io.floci.core.tls.UnknownServedCertificate;
 import io.quarkus.arc.deployment.AdditionalBeanBuildItem;
 import io.quarkus.arc.deployment.SyntheticBeanBuildItem;
 import io.quarkus.deployment.annotations.BuildProducer;
@@ -85,7 +88,8 @@ class FlociCoreProcessor {
                 .addBeanClasses(DockerHostResolver.class, CurrentContainerNetworkResolver.class,
                         DefaultNetworkOwnership.class, DefaultDockerClients.class, PersistentPathValidator.class,
                         DefaultStoredServices.class, PortAllocator.class, HookScriptExecutor.class,
-                        InitializationHooksRunner.class)
+                        InitializationHooksRunner.class, NoContainerDns.class, UnknownServedCertificate.class,
+                        ContainerReachableEndpoint.class)
                 .build();
     }
 
