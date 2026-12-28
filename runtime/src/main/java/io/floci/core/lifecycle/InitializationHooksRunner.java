@@ -56,7 +56,7 @@ public class InitializationHooksRunner {
      * on every directory listing.
      */
     private boolean runnable(File dir, String name, boolean windows, String shell) {
-        if (!HookScripts.isScript(name, windows)) {
+        if (!HookScripts.isScript(name, windows) || !new File(dir, name).isFile()) {
             return false;
         }
         if (HookScripts.canRun(name, windows, shell)) {
@@ -91,6 +91,10 @@ public class InitializationHooksRunner {
                     initLifecycleState.addScript(hook, script.getAbsolutePath(), "successful", 0);
                 } catch (IllegalStateException e) {
                     initLifecycleState.addScript(hook, script.getAbsolutePath(), "error", parseExitCode(e));
+                    throw e;
+                } catch (IOException e) {
+                    // The interpreter could not be started, so there is no exit code to report.
+                    initLifecycleState.addScript(hook, script.getAbsolutePath(), "error", 1);
                     throw e;
                 }
             }
