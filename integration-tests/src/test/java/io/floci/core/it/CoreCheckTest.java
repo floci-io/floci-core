@@ -26,7 +26,7 @@ class CoreCheckTest {
                     HttpResponse.BodyHandlers.ofString());
 
             assertEquals("prefix=floci-it\nport=4500\nmemory-load-on-start=false\nnetwork=legacy-net\njackson=12345678\n"
-                    + "certificate=[localhost]/0.9.0\n", response.body());
+                    + "certificate=[localhost]/0.9.0\nwal={new=2}\n", response.body());
         }
     }
 }
