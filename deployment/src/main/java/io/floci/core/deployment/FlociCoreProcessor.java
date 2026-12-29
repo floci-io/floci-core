@@ -20,6 +20,7 @@ import io.floci.core.lifecycle.InitLifecycleState;
 import io.floci.core.lifecycle.InitializationHooksRunner;
 import io.floci.core.storage.DefaultStoredServices;
 import io.floci.core.storage.PersistentPathValidator;
+import io.floci.core.storage.WalStorage;
 import io.floci.core.tls.CertificateMetadata;
 import io.floci.core.tls.UnknownServedCertificate;
 import io.quarkus.arc.deployment.AdditionalBeanBuildItem;
@@ -161,10 +162,14 @@ class FlociCoreProcessor {
                 .done();
     }
 
-    /** Classes core reads and writes as JSON through Jackson's reflection, kept in native images. */
+    /**
+     * Classes core reads and writes as JSON or CBOR through Jackson's reflection, kept in native images.
+     * {@code WalStorage.MixedBatch} is package-private, so it is registered by name.
+     */
     @BuildStep
     ReflectiveClassBuildItem jsonModels() {
-        return ReflectiveClassBuildItem.builder(CertificateMetadata.class).constructors().methods().fields()
-                .reason(FEATURE).build();
+        return ReflectiveClassBuildItem.builder(CertificateMetadata.class.getName(),
+                        WalStorage.class.getName() + "$MixedBatch")
+                .constructors().methods().fields().reason(FEATURE).build();
     }
 }
