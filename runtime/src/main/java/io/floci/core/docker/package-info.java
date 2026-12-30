@@ -8,6 +8,7 @@
  * {@link io.floci.core.docker.NetworkOwnership} tells); the base URL a launched container calls it on
  * ({@link io.floci.core.docker.ContainerReachableEndpoint}); the host ports it hands out
  * ({@link io.floci.core.docker.PortAllocator}); and the hook a service that starts containers implements so they
- * stop with the emulator ({@link io.floci.core.docker.ContainerTeardown}).
+ * stop with the emulator ({@link io.floci.core.docker.ContainerTeardown}, run through
+ * {@link io.floci.core.docker.ContainerTeardowns}).
  */
 package io.floci.core.docker;
