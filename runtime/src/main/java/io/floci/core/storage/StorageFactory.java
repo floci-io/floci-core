@@ -421,6 +421,20 @@ public class StorageFactory {
     }
 
     /**
+     * Checks for another emulator's lock file before reset teardown, even if that emulator has stopped.
+     * A missing data directory passes. This check does not create files or acquire a lock.
+     * {@link #clearAll(Set)} checks again before clearing because another lock file may appear after this check.
+     *
+     * @throws StorageException if another emulator's lock file is present or the directory cannot be inspected
+     */
+    public synchronized void checkResetAllowed() {
+        Path root = dataDirectoryLock == null ? dataPath : dataDirectoryLock.root();
+        if (!Files.notExists(root)) {
+            refuseSharedDataDirectory(root);
+        }
+    }
+
+    /**
      * Clears live stores and deletes unopened JSON stores, WALs and their temporary and migrated files.
      * The TLS directory ({@code tls} under the data directory) and the paths the emulator preserves stay intact, so
      * a reset never deletes a generated certificate's metadata. Matching symbolic links are unlinked

@@ -204,8 +204,10 @@ unlinks matching symbolic links without following their targets.
 
 Each emulator must use its own data directory. Before clearing stores, the reset checks the directory for
 another emulator's `.floci.lock` or `.floci-<name>.lock` file and refuses to run if it finds one, even if the
-other emulator has stopped. Directories and symlinks to directories do not count as lock files. This check
-does not prevent another emulator from starting during the reset.
+other emulator has stopped. Directories and symlinks to directories do not count as lock files.
+Call `StorageFactory.checkResetAllowed()` before stopping containers or service writers to catch the same
+`StorageException` before teardown. The check does not acquire a lock or reserve the directory.
+`clearAll(Set<Path>)` checks again before clearing, but cannot prevent another emulator from starting during reset.
 
 ## License
 

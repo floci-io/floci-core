@@ -553,6 +553,41 @@ class StorageFactoryLifecycleTest {
         }
     }
 
+    @Test
+    void resetPreflightDoesNotCreateMissingDataDirectory() {
+        Path missing = tempDir.resolve("missing");
+        StorageFactory factory = new StorageFactory(TestStorageSettings.of("persistent", missing));
+
+        assertDoesNotThrow(factory::checkResetAllowed);
+
+        assertFalse(Files.exists(missing));
+    }
+
+    @Test
+    void resetRechecksForLockFilesAfterReadOnlyPreflight() throws IOException {
+        Path unopened = tempDir.resolve("unopened.json");
+        String contents = "{\"stale\":\"value\"}";
+        Files.writeString(unopened, contents);
+        StorageFactory factory = newFactory("persistent");
+        try {
+            assertDoesNotThrow(factory::checkResetAllowed);
+            assertFalse(Files.exists(tempDir.resolve(".floci.lock")));
+            assertEquals(contents, Files.readString(unopened));
+
+            ScopedStorageBackend<String> store = accountStore(factory);
+            store.put("live", "v1");
+            assertDoesNotThrow(factory::checkResetAllowed);
+            assertEquals(Optional.of("v1"), store.get("live"));
+
+            Files.createFile(tempDir.resolve(".floci-gcp.lock"));
+            assertThrows(StorageException.class, () -> factory.clearAll(Set.of()));
+            assertEquals(Optional.of("v1"), store.get("live"));
+            assertEquals(contents, Files.readString(unopened));
+        } finally {
+            factory.shutdownAll();
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void resetRefusesWhileAnotherEmulatorHoldsTheDirectory(boolean symlink) throws IOException {
@@ -568,8 +603,10 @@ class StorageFactoryLifecycleTest {
             ScopedStorageBackend<String> store = accountStore(factory);
             store.put("live", "v1");
 
+            StorageException preflight = assertThrows(StorageException.class, factory::checkResetAllowed);
             StorageException refused = assertThrows(StorageException.class, () -> factory.clearAll(Set.of()));
 
+            assertEquals(refused.getMessage(), preflight.getMessage());
             assertTrue(refused.getMessage().contains(".floci-gcp.lock"));
             assertEquals(Optional.of("v1"), store.get("live"));
             assertTrue(Files.exists(unopened));
@@ -586,11 +623,14 @@ class StorageFactoryLifecycleTest {
         Files.writeString(tempDir.resolve(lockFile), "12345\n");
         StorageFactory factory = new StorageFactory(TestStorageSettings.of("persistent", tempDir));
         try {
+            StorageException preflight = assertThrows(StorageException.class, factory::checkResetAllowed);
+            assertFalse(Files.exists(tempDir.resolve(".floci-gcp.lock")));
             ScopedStorageBackend<String> store = accountStore(factory);
             store.put("live", "v1");
 
             StorageException refused = assertThrows(StorageException.class, () -> factory.clearAll(Set.of()));
 
+            assertEquals(refused.getMessage(), preflight.getMessage());
             assertTrue(refused.getMessage().contains(lockFile));
             assertTrue(refused.getMessage().contains("FLOCI_GCP_STORAGE_PERSISTENT_PATH"));
             assertEquals(Optional.of("v1"), store.get("live"));
