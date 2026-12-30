@@ -12,6 +12,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
+
 /**
  * What core resolved at startup, as plain text, so the native integration test can check that the identity lookup,
  * the legacy-key interceptor, the root config mapping and the JSON models core registers all work in a native image.
@@ -27,13 +29,14 @@ public class CoreCheckResource {
 
     @GET
     @Produces(MediaType.TEXT_PLAIN)
-    public String check() {
+    public String check() throws IOException {
         return "prefix=" + identity.configPrefix()
                 + "\nport=" + config.port()
                 + "\nmemory-load-on-start=" + new ConfigStorageSettings(config).memoryLoadOnStart()
                 + "\nnetwork=" + config.docker().network().orElse("")
                 + "\njackson=" + CoreJackson.maxStringLength()
                 + "\ncertificate=" + certificateRoundTrip()
+                + "\nwal=" + WalCheck.mixedBatchRoundTrip()
                 + "\n";
     }
 
