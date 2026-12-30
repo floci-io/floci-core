@@ -21,7 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ContainerTeardownsTest {
@@ -118,6 +122,43 @@ class ContainerTeardownsTest {
         ContainerTeardowns.stopAll(teardowns, LOG);
 
         assertEquals(List.of("drivers", "storage"), stopped);
+    }
+
+    @Test
+    void aTeardownWhoseOrderCannotBeReadStillStopsWithTheOthers() {
+        List<String> stopped = new ArrayList<>();
+        ContainerTeardown unreadable = new ContainerTeardown() {
+            @Override
+            public void stopManagedContainers() {
+                stopped.add("unreadable");
+            }
+
+            @Override
+            public int teardownOrder() {
+                throw new IllegalStateException("no order");
+            }
+        };
+        ContainerTeardown working = () -> stopped.add("working");
+        @SuppressWarnings("unchecked")
+        Instance<ContainerTeardown> teardowns = mock(Instance.class);
+        when(teardowns.iterator()).thenAnswer(ignored -> List.of(unreadable, working).iterator());
+
+        ContainerTeardowns.stopAll(teardowns, LOG);
+
+        assertEquals(List.of("unreadable", "working"), stopped);
+    }
+
+    @Test
+    void aFailedStopIsLoggedWithItsException() {
+        IllegalStateException failure = new IllegalStateException("Docker removal failed");
+        Logger log = mock(Logger.class);
+        ContainerTeardown failing = () -> {
+            throw failure;
+        };
+
+        ContainerTeardowns.stopPrepared(List.of(failing), log);
+
+        verify(log).warnv(same(failure), anyString(), any(Object.class));
     }
 
     @Test

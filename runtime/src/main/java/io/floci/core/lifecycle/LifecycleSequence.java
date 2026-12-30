@@ -11,6 +11,7 @@ import org.jboss.logging.Logger;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -44,6 +45,8 @@ public final class LifecycleSequence {
     private final Instance<ShutdownHook> shutdownHooks;
     private final Runnable logReady;
     private final Runnable exit;
+    /** Whether {@link #start} left the readiness mark to {@link #httpStarted}, which runs on another thread. */
+    private volatile boolean readinessDeferred;
 
     /**
      * @param log the logger of the emulator's lifecycle class
@@ -127,7 +130,8 @@ public final class LifecycleSequence {
                 persistentPathValidator::validateAtBoot));
         steps.add(new LifecycleStep(StartupOrder.STORAGE_LOAD, "storage load", storageFactory::loadAll));
         steps.add(new LifecycleStep(StartupOrder.READY, "readiness", () -> {
-            if (!hasStartOrReadyHooks()) {
+            readinessDeferred = hasStartOrReadyHooks();
+            if (!readinessDeferred) {
                 initLifecycleState.markStartCompleted();
                 initLifecycleState.markReadyCompleted();
                 logReady.run();
@@ -169,10 +173,15 @@ public final class LifecycleSequence {
     public void httpStarted() {
         boolean hasStart = initializationHooksRunner.hasHooks(InitializationHook.START);
         boolean hasReady = initializationHooksRunner.hasHooks(InitializationHook.READY);
-        if (!hasStart && !hasReady) {
+        // Scripts found at startup may be gone by now; the readiness they deferred is still owed.
+        boolean ready = !hasStart && !hasReady && !readinessDeferred;
+        if (ready || runStartAndReadyScripts(hasStart, hasReady)) {
             runHttpStartedHooks();
-            return;
         }
+    }
+
+    /** Whether the emulator is ready; on a failure it is shutting down. */
+    private boolean runStartAndReadyScripts(boolean hasStart, boolean hasReady) {
         try {
             if (hasStart) {
                 initializationHooksRunner.run(InitializationHook.START);
@@ -183,7 +192,7 @@ public final class LifecycleSequence {
             }
             initLifecycleState.markReadyCompleted();
             logReady.run();
-            runHttpStartedHooks();
+            return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.error("Startup hook execution interrupted — shutting down", e);
@@ -192,6 +201,7 @@ public final class LifecycleSequence {
             log.error("Startup hook execution failed — shutting down", e);
             exit.run();
         }
+        return false;
     }
 
     private void runHttpStartedHooks() {
@@ -206,12 +216,15 @@ public final class LifecycleSequence {
 
     private List<LifecycleStep> httpStartedSteps() {
         List<LifecycleStep> steps = new ArrayList<>();
-        for (HttpStartedHook hook : httpStartedHooks) {
+        Iterator<HttpStartedHook> hooks = httpStartedHooks.iterator();
+        while (hooks.hasNext()) {
+            String name = HttpStartedHook.class.getSimpleName();
             try {
+                HttpStartedHook hook = hooks.next();
+                name = hook.getClass().getSimpleName();
                 steps.add(new LifecycleStep(hook.httpStartedOrder(), hook.httpStartedHookName(), hook::onHttpStarted));
             } catch (RuntimeException e) {
-                log.errorv(e, "Post-start step failed for {0}; the emulator keeps running",
-                        hook.getClass().getSimpleName());
+                log.errorv(e, "Post-start step failed for {0}; the emulator keeps running", name);
             }
         }
         steps.sort(LifecycleStep.RUN_ORDER);
@@ -265,12 +278,17 @@ public final class LifecycleSequence {
         steps.add(new LifecycleStep(ShutdownOrder.CONTAINER_TEARDOWN, "container teardown",
                 () -> ContainerTeardowns.stopPrepared(prepared.get(), log)));
         steps.add(new LifecycleStep(ShutdownOrder.STORAGE_SHUTDOWN, "storage shutdown", storageFactory::shutdownAll));
-        for (ShutdownHook hook : shutdownHooks) {
-            // Read once here: the order and name of a bean that cannot be created are unknown, so it is skipped.
+        Iterator<ShutdownHook> hooks = shutdownHooks.iterator();
+        while (hooks.hasNext()) {
+            String name = ShutdownHook.class.getSimpleName();
+            // Read once here: the order and name of a bean that cannot be created are unknown, so it is skipped. A bean
+            // without a client proxy is created in next(), which has moved on to the following bean if that fails.
             try {
+                ShutdownHook hook = hooks.next();
+                name = hook.getClass().getSimpleName();
                 steps.add(new LifecycleStep(hook.shutdownOrder(), hook.shutdownHookName(), hook::onShutdown));
             } catch (RuntimeException e) {
-                logShutdownFailure(hook.getClass().getSimpleName(), e);
+                logShutdownFailure(name, e);
             }
         }
         steps.sort(LifecycleStep.RUN_ORDER);
