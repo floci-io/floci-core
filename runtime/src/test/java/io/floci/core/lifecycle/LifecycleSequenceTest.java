@@ -11,6 +11,7 @@ import org.mockito.stubbing.Stubber;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -232,6 +233,47 @@ class LifecycleSequenceTest {
         assertEquals(List.of("mark tasks", "prepare tasks", "stop tasks", "storage shutdown"), calls);
     }
 
+    @Test
+    void aShutdownHookThatCannotBeCreatedLeavesTheCleanupRunning() {
+        shutdownHooks.add(null);
+        shutdownHooks.add(shutdownHook("proxy", ShutdownOrder.SIDECAR_PROXIES));
+        teardowns.add(null);
+        teardowns.add(teardown("tasks"));
+
+        sequence.stop();
+
+        assertEquals(List.of("flush", "mark tasks", "prepare tasks", "proxy", "stop tasks", "storage shutdown"), calls);
+    }
+
+    @Test
+    void anHttpStartedHookThatCannotBeCreatedLeavesTheEmulatorRunning() {
+        httpStartedHooks.add(null);
+        httpStartedHooks.add(httpStartedHook("restore", 10));
+
+        sequence.httpStarted();
+        assertEquals(List.of("restore"), calls);
+
+        calls.clear();
+        when(scripts.hasHooks(InitializationHook.READY)).thenReturn(true);
+        sequence.httpStarted();
+        assertEquals(List.of("scripts READY", "ready", "restore"), calls);
+    }
+
+    @Test
+    void becomesReadyWhenTheScriptsItWaitedForAreGone() {
+        when(scripts.hasHooks(InitializationHook.READY)).thenReturn(true, false);
+        httpStartedHooks.add(httpStartedHook("restore", 10));
+
+        sequence.start(List.of());
+        assertFalse(state.isReadyCompleted());
+        calls.clear();
+        sequence.httpStarted();
+
+        assertEquals(List.of("ready", "restore"), calls);
+        assertTrue(state.isStartCompleted());
+        assertTrue(state.isReadyCompleted());
+    }
+
     private Stubber recording(String call) {
         return doAnswer(ignored -> calls.add(call));
     }
@@ -335,10 +377,28 @@ class LifecycleSequenceTest {
         };
     }
 
+    /** As Quarkus lists them: a bean it cannot create, null here, fails in next() after the iterator moved on. */
     @SuppressWarnings("unchecked")
     private static <T> Instance<T> beans(List<T> beans) {
         Instance<T> instance = mock(Instance.class);
-        when(instance.iterator()).thenAnswer(ignored -> beans.iterator());
+        when(instance.iterator()).thenAnswer(ignored -> {
+            Iterator<T> all = beans.iterator();
+            return new Iterator<T>() {
+                @Override
+                public boolean hasNext() {
+                    return all.hasNext();
+                }
+
+                @Override
+                public T next() {
+                    T bean = all.next();
+                    if (bean == null) {
+                        throw new IllegalStateException("cannot be created");
+                    }
+                    return bean;
+                }
+            };
+        });
         return instance;
     }
 }

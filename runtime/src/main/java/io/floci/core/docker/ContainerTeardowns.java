@@ -5,7 +5,10 @@ import org.jboss.logging.Logger;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -31,7 +34,7 @@ public final class ContainerTeardowns {
 
     /** Calls {@link ContainerTeardown#beginShutdown()} on every teardown, tolerating a failure in one. */
     public static void beginShutdown(Instance<ContainerTeardown> teardowns, Logger log) {
-        for (ContainerTeardown teardown : teardowns) {
+        for (ContainerTeardown teardown : obtainAll(teardowns, log)) {
             try {
                 teardown.beginShutdown();
             } catch (Exception e) {
@@ -42,11 +45,12 @@ public final class ContainerTeardowns {
     }
 
     public static List<ContainerTeardown> prepareAll(Instance<ContainerTeardown> teardowns, Logger log) {
-        List<ContainerTeardown> ordered = new ArrayList<>();
-        for (ContainerTeardown teardown : teardowns) {
-            ordered.add(teardown);
+        Map<ContainerTeardown, Integer> orders = new IdentityHashMap<>();
+        List<ContainerTeardown> ordered = obtainAll(teardowns, log);
+        for (ContainerTeardown teardown : ordered) {
+            orders.put(teardown, orderOf(teardown, log));
         }
-        ordered.sort(Comparator.comparingInt(ContainerTeardown::teardownOrder));
+        ordered.sort(Comparator.comparingInt(orders::get));
         for (ContainerTeardown teardown : ordered) {
             try {
                 teardown.beginTeardown();
@@ -58,13 +62,40 @@ public final class ContainerTeardowns {
         return List.copyOf(ordered);
     }
 
+    /**
+     * The teardown beans, without the ones that cannot be created. Creating a bean can fail in {@code next()}, which
+     * has moved on to the following bean by then.
+     */
+    private static List<ContainerTeardown> obtainAll(Instance<ContainerTeardown> teardowns, Logger log) {
+        List<ContainerTeardown> obtained = new ArrayList<>();
+        Iterator<ContainerTeardown> beans = teardowns.iterator();
+        while (beans.hasNext()) {
+            try {
+                obtained.add(beans.next());
+            } catch (RuntimeException e) {
+                log.warnv(e, "A container teardown could not be created; continuing with the others");
+            }
+        }
+        return obtained;
+    }
+
+    /** A teardown whose order cannot be read still gets its turn, at the default order. */
+    private static int orderOf(ContainerTeardown teardown, Logger log) {
+        try {
+            return teardown.teardownOrder();
+        } catch (RuntimeException e) {
+            log.warnv(e, "The teardown order of {0} could not be read; using the default",
+                    teardown.getClass().getSimpleName());
+            return 0;
+        }
+    }
+
     public static void stopPrepared(List<ContainerTeardown> ordered, Logger log) {
         for (ContainerTeardown teardown : ordered) {
             try {
                 teardown.stopManagedContainers();
             } catch (Exception e) {
-                log.warnv("Container teardown failed for {0}: {1}",
-                        teardown.getClass().getSimpleName(), e.getMessage());
+                log.warnv(e, "Container teardown failed for {0}", teardown.getClass().getSimpleName());
             }
         }
     }
