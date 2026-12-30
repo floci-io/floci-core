@@ -33,6 +33,9 @@ final class WalCheck {
             return WalStorage.readContents(snapshot, log, TYPE, WalDialect.PUT_DELETE);
         } finally {
             store.shutdown();
+            Files.deleteIfExists(log);
+            Files.deleteIfExists(snapshot);
+            Files.delete(directory);
         }
     }
 }
