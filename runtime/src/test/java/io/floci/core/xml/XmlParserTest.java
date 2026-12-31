@@ -2,13 +2,19 @@ package io.floci.core.xml;
 
 import org.junit.jupiter.api.Test;
 
+import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
+import java.io.Reader;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class XmlParserTest {
 
@@ -243,8 +249,23 @@ class XmlParserTest {
         assertNull(XmlParser.parseDocumentElementTree(trailingElement));
         assertNull(XmlParser.parseDocumentElementTree(trailingText));
         assertNull(XmlParser.parseDocumentElementTree("<Root><Item></Root>"));
+        assertNull(XmlParser.parseDocumentElementTree("<Root><Item>a&unknown;</Item></Root>"));
         assertNull(XmlParser.parseDocumentElementTree(""));
         assertNull(XmlParser.parseDocumentElementTree(null));
+    }
+
+    /** Woodstox, which an emulator may have on its classpath, reports an error in an element's text this way. */
+    @Test
+    void parseDocumentElementTreeRejectsTextTheParserFailsToReadUnchecked() throws XMLStreamException {
+        XMLStreamReader reader = mock(XMLStreamReader.class);
+        when(reader.hasNext()).thenReturn(true);
+        when(reader.next()).thenReturn(XMLStreamConstants.START_ELEMENT, XMLStreamConstants.CHARACTERS);
+        when(reader.getText()).thenThrow(new IllegalStateException("Undeclared general entity"));
+        XMLInputFactory factory = mock(XMLInputFactory.class);
+        when(factory.createXMLStreamReader(any(Reader.class))).thenReturn(reader);
+
+        assertNull(XmlParser.parseDocumentElementTree("<Root>a&unknown;</Root>", factory));
+        verify(reader).close();
     }
 
     @Test
