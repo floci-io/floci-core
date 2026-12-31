@@ -447,11 +447,16 @@ public final class XmlParser {
      * would return a complete element followed by content that never parsed.
      */
     public static XmlElement parseDocumentElementTree(String xml) {
+        return parseDocumentElementTree(xml, FACTORY);
+    }
+
+    /** {@link #parseDocumentElementTree(String)} with the parser of {@code factory}. */
+    static XmlElement parseDocumentElementTree(String xml, XMLInputFactory factory) {
         if (xml == null || xml.isEmpty()) {
             return null;
         }
         try {
-            XMLStreamReader r = FACTORY.createXMLStreamReader(new StringReader(xml));
+            XMLStreamReader r = factory.createXMLStreamReader(new StringReader(xml));
             try {
                 XmlElement root = null;
                 while (r.hasNext()) {
@@ -464,7 +469,8 @@ public final class XmlParser {
             } finally {
                 r.close();
             }
-        } catch (XMLStreamException e) {
+        } catch (XMLStreamException | RuntimeException e) {
+            // Woodstox reads an element's text only when asked for it, and reports an error in it unchecked.
             LOG.debugv("Ignoring malformed XML document: {0}", e.getMessage());
             return null;
         }
