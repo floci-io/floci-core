@@ -12,6 +12,7 @@ import io.floci.core.docker.DefaultDockerClients;
 import io.floci.core.docker.DefaultNetworkOwnership;
 import io.floci.core.docker.DockerHostResolver;
 import io.floci.core.docker.PortAllocator;
+import io.floci.core.docker.SshDockerEndpoint;
 import io.floci.core.identity.EmulatorIdentity;
 import io.floci.core.identity.EmulatorIdentityProducer;
 import io.floci.core.json.QuarkusJacksonCustomizers;
@@ -90,7 +91,7 @@ class FlociCoreProcessor {
                         DefaultNetworkOwnership.class, DefaultDockerClients.class, PersistentPathValidator.class,
                         DefaultStoredServices.class, PortAllocator.class, HookScriptExecutor.class,
                         InitializationHooksRunner.class, NoContainerDns.class, UnknownServedCertificate.class,
-                        ContainerReachableEndpoint.class)
+                        ContainerReachableEndpoint.class, SshDockerEndpoint.class)
                 .build();
     }
 

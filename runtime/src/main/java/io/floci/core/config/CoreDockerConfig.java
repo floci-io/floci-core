@@ -14,6 +14,14 @@ public interface CoreDockerConfig {
     @WithDefault("unix:///var/run/docker.sock")
     String dockerHost();
 
+    /**
+     * {@code docker.allow-ssh-host}: allow an {@code ssh://} Docker host (from {@code docker-host},
+     * {@code DOCKER_HOST}, or the active Docker context). Off by default, because each Docker connection runs an
+     * {@code ssh} process on the host; an {@code ssh://} endpoint is refused at startup until this is {@code true}.
+     */
+    @WithDefault("false")
+    boolean allowSshHost();
+
     /** {@code docker.docker-config-path}: a Docker client config directory with registry credentials. */
     Optional<String> dockerConfigPath();
 

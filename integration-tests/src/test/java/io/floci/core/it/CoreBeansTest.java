@@ -5,6 +5,7 @@ import io.floci.core.docker.ContainerDetector;
 import io.floci.core.docker.ContainerReachableEndpoint;
 import io.floci.core.docker.DockerHostResolver;
 import io.floci.core.docker.PortAllocator;
+import io.floci.core.docker.SshDockerEndpoint;
 import io.floci.core.lifecycle.InitLifecycleState;
 import io.floci.core.lifecycle.InitializationHook;
 import io.floci.core.lifecycle.InitializationHooksRunner;
@@ -44,6 +45,9 @@ class CoreBeansTest {
     PortAllocator portAllocator;
 
     @Inject
+    SshDockerEndpoint sshDockerEndpoint;
+
+    @Inject
     InitializationHooksRunner initializationHooksRunner;
 
     @Inject
@@ -62,6 +66,7 @@ class CoreBeansTest {
         int port = portAllocator.allocate(19900, 19999);
         assertFalse(portAllocator.markReserved(port));
         portAllocator.release(port);
+        assertDoesNotThrow(sshDockerEndpoint::isRemote);
         // The default stored services report the global mode, memory here: nothing is written.
         assertDoesNotThrow(persistentPathValidator::validateAtBoot);
         assertFalse(initializationHooksRunner.hasHooks(InitializationHook.BOOT));
