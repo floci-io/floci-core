@@ -48,9 +48,9 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <!-- The versions every emulator builds against. floci-bom carries them to the emulators. -->
-        <quarkus.version>4.0.1</quarkus.version>
-        <!-- Jackson 3 at the version floci-aws runs, one patch ahead of what Quarkus 4.0.1 brings (3.1.8). Imported
-             before the Quarkus BOM below, since the first import of an artifact wins. -->
+        <quarkus.version>4.0.2.1</quarkus.version>
+        <!-- Jackson 3 at the version floci-aws runs, the same as Quarkus 4.0.2.1 brings. Imported before the Quarkus
+             BOM below, since the first import of an artifact wins. -->
         <jackson.version>3.1.9</jackson.version>
         <!-- Jackson 2 stays on the classpath for libraries built on it, docker-java first among them; pinned at the
              newest version an emulator runs it on. -->
