@@ -64,11 +64,10 @@
             <artifactId>mockito-core</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- The transport every emulator uses, for the retry policy's tests of its exceptions. -->
+        <!-- The transport every emulator uses (ApacheDockerHttpClient and SshDockerHttpClient). -->
         <dependency>
             <groupId>com.github.docker-java</groupId>
             <artifactId>docker-java-transport-httpclient5</artifactId>
-            <scope>test</scope>
         </dependency>
         <!-- Not in the Quarkus BOM; the storage format fixtures compare records field by field with it. -->
         <dependency>

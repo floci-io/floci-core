@@ -56,6 +56,19 @@ cannot be bound here. `allocateIfFree` asks for one port, and `allocateAndStart`
 refuses the chosen one. A listener the emulator binds itself uses the `ForInProcessListener` methods, for which the ports
 of the emulator's own container are free.
 
+## Docker connections and SSH
+
+`io.floci.core.docker.DockerConnectionResolver` resolves the Docker daemon endpoint and builds a
+`DefaultDockerClientConfig` from `<prefix>.docker.docker-host`, `DOCKER_HOST`, the active Docker context
+(`DOCKER_CONTEXT` or `config.json` under `docker-config-path` / `DOCKER_CONFIG` / `~/.docker`, including context TLS
+material and `SkipTLSVerify`), Windows's default named pipe, and the Unix socket fallback.
+
+An `ssh://` Docker host is refused at startup unless `<prefix>.docker.allow-ssh-host` is `true`, because each
+connection starts `ssh <host> docker system dial-stdio` through `io.floci.core.docker.SshStdioSocket`.
+`io.floci.core.docker.DockerHttpClients` creates an `ssh://` transport when needed and delegates every other scheme to
+`ApacheDockerHttpClient`. `io.floci.core.docker.SshDockerEndpoint` resolves the remote host's address for published
+container ports via `ssh -G` when the emulator runs natively.
+
 ## Embedded DNS
 
 `io.floci.core.dns.DnsServer` is the UDP DNS server an emulator gives the containers it launches. It is not a bean and

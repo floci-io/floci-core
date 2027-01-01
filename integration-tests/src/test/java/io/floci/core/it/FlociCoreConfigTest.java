@@ -34,6 +34,7 @@ class FlociCoreConfigTest {
         assertEquals(Duration.ofSeconds(5), core.storage().hybrid().flushInterval());
         assertEquals(30000L, core.storage().wal().compactionIntervalMs());
         assertEquals(Duration.ofSeconds(45), core.docker().apiTimeout());
+        assertFalse(core.docker().allowSshHost());
         assertEquals(443, core.tls().httpsPort());
         assertEquals("/bin/sh", core.initHooks().shellExecutable());
         assertFalse(core.initHooks().dir().isPresent());

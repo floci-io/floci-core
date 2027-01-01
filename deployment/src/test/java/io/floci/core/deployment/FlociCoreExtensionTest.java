@@ -2,8 +2,10 @@ package io.floci.core.deployment;
 
 import io.floci.core.CoreVersion;
 import io.floci.core.config.FlociCoreConfig;
+import io.floci.core.docker.SshDockerEndpoint;
 import io.floci.core.identity.EmulatorIdentity;
 import io.floci.core.storage.WalDialect;
+import io.quarkus.arc.Arc;
 import io.quarkus.test.QuarkusExtensionTest;
 import jakarta.inject.Inject;
 import org.jboss.shrinkwrap.api.asset.StringAsset;
@@ -72,6 +74,11 @@ class FlociCoreExtensionTest {
     void theApplicationsRootConfigIsCoresConfig() {
         assertEquals(4500, config.port());
         assertEquals("memory", config.storage().mode());
+    }
+
+    @Test
+    void unusedRemovableBeansAreNotKept() {
+        assertFalse(Arc.container().instance(SshDockerEndpoint.class).isAvailable());
     }
 
     private static void listsTheFeature(List<LogRecord> records) {
