@@ -480,9 +480,9 @@ public final class XmlParser {
     private static XmlElement readElementTree(XMLStreamReader r) throws XMLStreamException {
         String name = r.getLocalName();
         // Read here: once the reader moves on, it no longer has them.
-        Map<String, String> attributes = new LinkedHashMap<>();
+        LinkedHashMap<String, String> attributes = new LinkedHashMap<>();
         for (int i = 0; i < r.getAttributeCount(); i++) {
-            attributes.put(r.getAttributeLocalName(i), r.getAttributeValue(i));
+            attributes.putLast(r.getAttributeLocalName(i), r.getAttributeValue(i));
         }
         StringBuilder text = new StringBuilder();
         List<XmlElement> children = new ArrayList<>();

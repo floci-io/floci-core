@@ -243,6 +243,15 @@ class XmlParserTest {
     }
 
     @Test
+    void theLaterOfTwoAttributesWithTheSameLocalNameIsKeptInItsPlace() {
+        Map<String, String> attributes = XmlParser.parseDocumentElementTree(
+                "<r xmlns:x='urn:x' xmlns:y='urn:y' x:a='1' b='2' y:a='3'/>").attributes();
+
+        assertEquals(List.of("b", "a"), List.copyOf(attributes.keySet()));
+        assertEquals("3", attributes.get("a"));
+    }
+
+    @Test
     void anElementBuiltWithoutAttributesHasNone() {
         assertEquals(Map.of(), new XmlParser.XmlElement("a", "", List.of(), "").attributes());
     }
