@@ -225,6 +225,37 @@ class XmlParserTest {
         assertNull(XmlParser.extractElementTree(null, "Target"));
     }
 
+    @Test
+    void anElementTreeKeepsEachElementsAttributesByLocalName() {
+        XmlParser.XmlElement root = XmlParser.parseDocumentElementTree("""
+                <Grants xmlns="urn:test" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" b="2" a="1 &amp; 1">
+                  <Grantee xsi:type="Group"><URI>all</URI></Grantee>
+                </Grants>
+                """);
+
+        assertEquals(List.of("b", "a"), List.copyOf(root.attributes().keySet()));
+        assertEquals("1 & 1", root.attributes().get("a"));
+        assertEquals(Map.of("type", "Group"), root.child("Grantee").attributes());
+        assertEquals(Map.of(), root.child("Grantee").child("URI").attributes());
+        assertThrows(UnsupportedOperationException.class, () -> root.attributes().put("c", "3"));
+        assertEquals(root.attributes(), XmlParser.extractElementTree("<x><Grants b='2' a='1 &amp; 1'/></x>", "Grants")
+                .attributes());
+    }
+
+    @Test
+    void theLaterOfTwoAttributesWithTheSameLocalNameIsKeptInItsPlace() {
+        Map<String, String> attributes = XmlParser.parseDocumentElementTree(
+                "<r xmlns:x='urn:x' xmlns:y='urn:y' x:a='1' b='2' y:a='3'/>").attributes();
+
+        assertEquals(List.of("b", "a"), List.copyOf(attributes.keySet()));
+        assertEquals("3", attributes.get("a"));
+    }
+
+    @Test
+    void anElementBuiltWithoutAttributesHasNone() {
+        assertEquals(Map.of(), new XmlParser.XmlElement("a", "", List.of(), "").attributes());
+    }
+
     // --- parseDocumentElementTree: the whole document or nothing ---
 
     @Test
